@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.zab
+*.zpk
+.env
+.env.local
+.env.*.local
+*.log
+.DS_Store

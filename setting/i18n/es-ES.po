@@ -1,0 +1,62 @@
+msgid "settingsTitle"
+msgstr "LiftSync para Hevy"
+
+msgid "settingsSubtitle"
+msgstr "App complementaria no oficial para Hevy (Amazfit GTR 3)"
+
+msgid "statusConfigured"
+msgstr "✓ Credenciales configuradas"
+
+msgid "statusMissing"
+msgstr "⚠ Faltan credenciales de Hevy"
+
+msgid "phoneQueueLabel"
+msgstr "Entrenos en cola del móvil:"
+
+msgid "clearQueueBtn"
+msgstr "Vaciar cola"
+
+msgid "sectionMode"
+msgstr "Modo de conexión con Hevy"
+
+msgid "modeV1"
+msgstr "API Oficial v1 (Key)"
+
+msgid "modeWeb"
+msgstr "Web API Personal"
+
+msgid "modeV1Hint"
+msgstr "Recomendado y compatible con Zepp App Store. Requiere API Key de Hevy Pro (hevy.com/settings?developer)."
+
+msgid "modeWebHint"
+msgstr "Uso personal (cuenta gratuita). Introduce tus tokens o pega un objeto JSON con access_token y refresh_token en cualquiera de los campos."
+
+msgid "apiKeyLabel"
+msgstr "Toca para introducir Hevy API Key"
+
+msgid "accessTokenLabel"
+msgstr "Toca para Access Token (o pegar JSON)"
+
+msgid "refreshTokenLabel"
+msgstr "Toca para Refresh Token"
+
+msgid "savedPrefix"
+msgstr "Guardado:"
+
+msgid "notSet"
+msgstr "Sin configurar"
+
+msgid "clearAuthBtn"
+msgstr "Borrar credenciales"
+
+msgid "sectionPrefs"
+msgstr "Preferencias de entrenamiento"
+
+msgid "weightStepLabel"
+msgstr "Incremento de peso por toque (±kg)"
+
+msgid "defaultRestLabel"
+msgstr "Descanso por defecto"
+
+msgid "privacyNotice"
+msgstr "Privacidad: Tu API Key / tokens se guardan exclusivamente en tu móvil (settingsStorage) y viajan directamente desde la app Zepp a api.hevyapp.com sin servidores intermedios."

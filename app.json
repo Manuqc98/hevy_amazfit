@@ -1,0 +1,63 @@
+{
+  "configVersion": "v2",
+  "app": {
+    "appId": 20000,
+    "appName": "LiftSync for Hevy",
+    "appType": "app",
+    "version": {
+      "code": 1,
+      "name": "0.1.0"
+    },
+    "icon": "icon.png",
+    "vender": "liftsync",
+    "description": "Unofficial companion app for Hevy: log your Hevy routines offline on your watch and upload the finished workout."
+  },
+  "permissions": [],
+  "runtime": {
+    "apiVersion": {
+      "compatible": "1.0.0",
+      "target": "1.0.1",
+      "minVersion": "1.0.0"
+    }
+  },
+  "targets": {
+    "gtr3": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/gtr3/home/index.page",
+            "page/gtr3/workout/index.page",
+            "page/gtr3/rest/index.page",
+            "page/gtr3/summary/index.page"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        {
+          "name": "gtr3",
+          "deviceSource": 226
+        },
+        {
+          "name": "gtr3-w",
+          "deviceSource": 227
+        }
+      ],
+      "designWidth": 454
+    }
+  },
+  "i18n": {
+    "en-US": {
+      "appName": "LiftSync for Hevy"
+    },
+    "es-ES": {
+      "appName": "LiftSync para Hevy"
+    }
+  },
+  "defaultLanguage": "en-US"
+}

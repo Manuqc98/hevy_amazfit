@@ -1,0 +1,107 @@
+msgid "appTitle"
+msgstr "LiftSync para Hevy"
+
+msgid "resumeWorkout"
+msgstr "▶ Reanudar entreno"
+
+msgid "discardWorkout"
+msgstr "✕ Descartar activo"
+
+msgid "confirmDiscard"
+msgstr "¿Seguro? Descartar"
+
+msgid "retryUploads"
+msgstr "↑ Reintentar subida"
+
+msgid "routinesHeader"
+msgstr "Rutinas"
+
+msgid "exercisesShort"
+msgstr "ej"
+
+msgid "syncHevy"
+msgstr "↻ Sincronizar Hevy"
+
+msgid "syncing"
+msgstr "Sincronizando BLE..."
+
+msgid "uploading"
+msgstr "Enviando por BLE..."
+
+msgid "errNoAuth"
+msgstr "Configura Hevy en Zepp"
+
+msgid "errNoBle"
+msgstr "Sin BLE · modo offline"
+
+msgid "errAdapterPending"
+msgstr "BLE OK · API en Fase 4"
+
+msgid "exerciseShort"
+msgstr "Ej"
+
+msgid "setShort"
+msgstr "Serie"
+
+msgid "warmupBadge"
+msgstr "CALENT."
+
+msgid "unitKg"
+msgstr "kg"
+
+msgid "unitReps"
+msgstr "reps"
+
+msgid "completeSet"
+msgstr "✓ COMPLETAR"
+
+msgid "prevEx"
+msgstr "‹ Ant"
+
+msgid "nextEx"
+msgstr "Sig ›"
+
+msgid "finishShort"
+msgstr "Fin"
+
+msgid "confirmFinish"
+msgstr "¿Fin?"
+
+msgid "restTitle"
+msgstr "DESCANSO"
+
+msgid "nextPrefix"
+msgstr "Sig:"
+
+msgid "skipRest"
+msgstr "Saltar"
+
+msgid "summaryTitle"
+msgstr "Resumen"
+
+msgid "statDuration"
+msgstr "Duracion"
+
+msgid "statSets"
+msgstr "Series"
+
+msgid "statVolume"
+msgstr "Volumen"
+
+msgid "unitMin"
+msgstr "min"
+
+msgid "saveToHevy"
+msgstr "Guardar en Hevy"
+
+msgid "uploadedOk"
+msgstr "Subido a Hevy"
+
+msgid "queuedOnPhone"
+msgstr "En cola del movil"
+
+msgid "queuedOffline"
+msgstr "Guardado en cola reloj"
+
+msgid "backToWorkout"
+msgstr "‹ Volver"
