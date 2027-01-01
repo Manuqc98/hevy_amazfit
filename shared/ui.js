@@ -1,6 +1,5 @@
-// Utilidades de UI con estética Hevy Dark AMOLED para pantalla redonda 454x454 (GTR 3).
-// Paleta: negro puro #000000, Azul Hevy #1780EA, superficies #1C1C1E, bordes #3A3A3C,
-// badge calentamiento #F5A623 y pulso #FF453A.
+// Utilidades de UI con estética Hevy Watch AMOLED + transiciones ease-out estilo watchOS
+// mediante hmUI.widget.GROUP (deslizamiento real del contenido, sin telones ni recargas).
 
 export const COLOR = {
   BG: 0x000000,
@@ -18,7 +17,7 @@ export const COLOR = {
   ACCENT_PRESS: 0xc27d0e,
   DANGER: 0x991b1b,
   DANGER_PRESS: 0x7f1d1d,
-  TIMER: 0x14385c, // Deep Hevy Blue for active duration box
+  TIMER: 0x14385c,
   TIMER_PRESS: 0x0e2842,
   WARMUP: 0xf5a623,
   DROPSET: 0x38bdf8,
@@ -38,142 +37,124 @@ export const PAGES = {
 const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = hmSetting.getDeviceInfo()
 export { DEVICE_WIDTH, DEVICE_HEIGHT }
 
-let activeSink = null
+// Contenedor activo (GROUP o hmUI raíz) para que todos los helpers creen sus widgets dentro del GROUP.
+let activeHost = null
 
-/** Inicia recolección de widgets para poder limpiarlos atómicamente al cambiar de sub-vista. */
-export function beginView(sink) {
-  activeSink = sink
+export function setHost(group) {
+  activeHost = group
 }
 
-/** Elimina todos los widgets de una sub-vista anterior sin recargar la página (0 parpadeo). */
-export function clearView(sink) {
-  if (!Array.isArray(sink)) return
-  for (let i = sink.length - 1; i >= 0; i--) {
-    try {
-      hmUI.deleteWidget(sink[i])
-    } catch (_) {}
-  }
-  sink.length = 0
+export function createInHost(widgetType, opts) {
+  const host = activeHost || hmUI
+  return host.createWidget(widgetType, opts)
 }
 
-export function track(widget) {
-  if (activeSink && widget) activeSink.push(widget)
-  return widget
+export function destroyGroup(group) {
+  if (!group) return
+  try {
+    hmUI.deleteWidget(group)
+  } catch (_) {}
 }
 
-let swapTimer = null
-let swapCurtain = null
-let swapAccent = null
+let slideTimer = null
+let pendingOldGroup = null
 
-function cleanupSwap() {
-  if (swapTimer != null) {
-    timer.stopTimer(swapTimer)
-    swapTimer = null
+export function cancelTransition() {
+  if (slideTimer != null) {
+    timer.stopTimer(slideTimer)
+    slideTimer = null
   }
-  if (swapCurtain) {
-    try { hmUI.deleteWidget(swapCurtain) } catch (_) {}
-    swapCurtain = null
-  }
-  if (swapAccent) {
-    try { hmUI.deleteWidget(swapAccent) } catch (_) {}
-    swapAccent = null
+  if (pendingOldGroup) {
+    destroyGroup(pendingOldGroup)
+    pendingOldGroup = null
   }
 }
 
 /**
- * Transición direccional ligera (~95 ms, 4 pasos) para cambios de vista sin reloadPage.
- * Usa solo 2 rectángulos temporales sobre el framebuffer y los destruye al terminar.
- * @param {'left'|'right'} direction dirección del movimiento ('left' = avanzar, 'right' = volver)
- * @param {() => void} onSwap callback que sustituye los widgets en el punto medio
+ * Crea un GROUP de vista y lo anima con curva ease-out estilo Apple Watch (watchOS):
+ *   - 'left':  avanzar (viejo sale izquierda, nuevo entra desde derecha)
+ *   - 'right': volver  (viejo sale derecha, nuevo entra desde izquierda)
+ *   - 'up':    colapsar/actualizar lista en Home (nuevo sube suavemente a su sitio)
+ *   - null:    montaje inmediato sin animación (arranque inicial de página)
  */
-export function smoothSwap(direction, onSwap) {
-  cleanupSwap()
-  const dir = direction === 'right' ? 1 : -1
-  const W = DEVICE_WIDTH
-  const H = DEVICE_HEIGHT
+export function mountGroupView({ oldGroup, direction = null, height = DEVICE_HEIGHT, render }) {
+  cancelTransition()
 
-  // Telón que entra en 2 pasos, intercambia la vista y sale en 2 pasos (~95 ms total)
-  const frames = [
-    { x: dir < 0 ? Math.round(W * 0.45) : -Math.round(W * 0.45), swap: false },
-    { x: 0, swap: true },
-    { x: dir < 0 ? -Math.round(W * 0.5) : Math.round(W * 0.5), swap: false }
-  ]
+  const isHorizontal = direction === 'left' || direction === 'right'
+  const isUp = direction === 'up'
+  const sign = direction === 'right' ? -1 : 1
+  const startX = isHorizontal ? Math.round(DEVICE_WIDTH * 0.55) * sign : 0
+  const startY = isUp ? px(44) : 0
 
-  const accentX = (x) => (dir < 0 ? x : x + W - px(4))
-  const f0 = frames[0]
-
-  swapCurtain = hmUI.createWidget(hmUI.widget.FILL_RECT, {
-    x: f0.x,
-    y: 0,
-    w: W,
-    h: H,
-    color: COLOR.BG
-  })
-  swapAccent = hmUI.createWidget(hmUI.widget.FILL_RECT, {
-    x: accentX(f0.x),
-    y: 0,
-    w: px(4),
-    h: H,
-    color: COLOR.PRIMARY
+  const newGroup = hmUI.createWidget(hmUI.widget.GROUP, {
+    x: startX,
+    y: startY,
+    w: DEVICE_WIDTH,
+    h: Math.max(DEVICE_HEIGHT, height)
   })
 
-  let step = 1
-  swapTimer = timer.createTimer(28, 28, () => {
-    if (step >= frames.length) {
-      cleanupSwap()
+  setHost(newGroup)
+  render()
+  setHost(null)
+
+  if (!direction) {
+    destroyGroup(oldGroup)
+    return newGroup
+  }
+
+  // Curva ease-out cuadrática/cúbica (5 frames * 20ms = 100ms, fluida y ligera en Zepp OS 1.0)
+  const factors = [0.52, 0.24, 0.09, 0.02, 0]
+  const outFactors = [0.35, 0.78]
+  pendingOldGroup = oldGroup || null
+
+  if (isUp && pendingOldGroup) {
+    destroyGroup(pendingOldGroup)
+    pendingOldGroup = null
+  }
+
+  let step = 0
+  slideTimer = timer.createTimer(20, 20, () => {
+    if (step >= factors.length) {
+      cancelTransition()
       return
     }
-    const f = frames[step]
-    step++
-    if (f.swap) {
-      // Mueve el telón a pantalla completa, intercambia widgets debajo y vuelve a subir el telón encima
-      swapCurtain.setProperty(hmUI.prop.X, 0)
-      swapAccent.setProperty(hmUI.prop.X, accentX(0))
-      onSwap()
-      // Re-crea el telón arriba del z-order tras pintar los nuevos widgets para el barrido de salida
-      try { hmUI.deleteWidget(swapCurtain) } catch (_) {}
-      try { hmUI.deleteWidget(swapAccent) } catch (_) {}
-      swapCurtain = hmUI.createWidget(hmUI.widget.FILL_RECT, {
-        x: 0,
-        y: 0,
-        w: W,
-        h: H,
-        color: COLOR.BG
-      })
-      swapAccent = hmUI.createWidget(hmUI.widget.FILL_RECT, {
-        x: accentX(0),
-        y: 0,
-        w: px(4),
-        h: H,
-        color: COLOR.PRIMARY
-      })
-    } else {
-      swapCurtain.setProperty(hmUI.prop.X, f.x)
-      swapAccent.setProperty(hmUI.prop.X, accentX(f.x))
+    const f = factors[step]
+    if (isHorizontal) {
+      newGroup.setProperty(hmUI.prop.X, Math.round(startX * f))
+      if (pendingOldGroup) {
+        if (step < outFactors.length) {
+          const outX = Math.round(-DEVICE_WIDTH * 0.65 * sign * outFactors[step])
+          pendingOldGroup.setProperty(hmUI.prop.X, outX)
+        } else {
+          destroyGroup(pendingOldGroup)
+          pendingOldGroup = null
+        }
+      }
+    } else if (isUp) {
+      newGroup.setProperty(hmUI.prop.Y, Math.round(startY * f))
     }
+    step++
   }, {})
-}
 
-export function cancelSmoothSwap() {
-  cleanupSwap()
+  return newGroup
 }
 
 /** Dibuja los dos puntos de paginación superiores estilo Hevy Watch (`● ○` o `○ ●`). */
 export function pageDots(activeIdx) {
   const cy = px(16)
   const r = px(4)
-  track(hmUI.createWidget(hmUI.widget.CIRCLE, {
+  createInHost(hmUI.widget.CIRCLE, {
     center_x: Math.round(DEVICE_WIDTH / 2) - px(9),
     center_y: cy,
     radius: r,
     color: activeIdx === 0 ? COLOR.TEXT : COLOR.BORDER
-  }))
-  track(hmUI.createWidget(hmUI.widget.CIRCLE, {
+  })
+  createInHost(hmUI.widget.CIRCLE, {
     center_x: Math.round(DEVICE_WIDTH / 2) + px(9),
     center_y: cy,
     radius: r,
     color: activeIdx === 1 ? COLOR.TEXT : COLOR.BORDER
-  }))
+  })
 }
 
 const VARIANTS = {
@@ -185,7 +166,7 @@ const VARIANTS = {
 }
 
 export function text(opts) {
-  return track(hmUI.createWidget(hmUI.widget.TEXT, {
+  return createInHost(hmUI.widget.TEXT, {
     x: px(44),
     w: DEVICE_WIDTH - px(88),
     h: px(56),
@@ -195,13 +176,12 @@ export function text(opts) {
     align_v: hmUI.align.CENTER_V,
     text_style: hmUI.text_style.ELLIPSIS,
     ...opts
-  }))
+  })
 }
 
 /**
  * Botón redondeado; centrado horizontalmente salvo que se pase `x`.
- * Adjunta `.setLabel(newText, extraProps)` usando `hmUI.prop.MORE` (en Zepp OS 1.0
- * `hmUI.prop.TEXT` no repinta widgets BUTTON; solo funciona con `prop.MORE`).
+ * Adjunta `.setLabel(newText, extraProps)` usando `hmUI.prop.MORE` (requisito Zepp OS 1.0).
  */
 export function button({ x, y, w = px(300), h = px(72), variant = 'secondary', ...opts }) {
   const [normal, press] = VARIANTS[variant] || VARIANTS.secondary
@@ -217,7 +197,7 @@ export function button({ x, y, w = px(300), h = px(72), variant = 'secondary', .
     press_color: press,
     ...opts
   }
-  const widget = track(hmUI.createWidget(hmUI.widget.BUTTON, cfg))
+  const widget = createInHost(hmUI.widget.BUTTON, cfg)
   widget.setLabel = (newText, extra = {}) => {
     Object.assign(cfg, { text: newText }, extra)
     widget.setProperty(hmUI.prop.MORE, cfg)
@@ -246,7 +226,7 @@ export function confirmButton({ confirmText, onConfirm, ...opts }) {
 
 /**
  * Tarjeta vertical estilo Hevy Watch:
- *   Etiqueta ("Kg" / "Reps" / "Seg")
+ *   Etiqueta ("KG" / "REPS" / "TIME")
  *   [ + ]
  *   ┌───────────┐
  *   │   66.5    │  (si se pasa `onValueClick`, es botón pulsable para crono isométrico)
@@ -304,15 +284,15 @@ export function hevyColumnStepper({
       click_func: onValueClick
     })
   } else {
-    track(hmUI.createWidget(hmUI.widget.FILL_RECT, {
+    createInHost(hmUI.widget.FILL_RECT, {
       x,
       y: boxY,
       w,
       h: boxH,
       radius: px(16),
       color: COLOR.BOX_BG
-    }))
-    track(hmUI.createWidget(hmUI.widget.STROKE_RECT, {
+    })
+    createInHost(hmUI.widget.STROKE_RECT, {
       x,
       y: boxY,
       w,
@@ -320,7 +300,7 @@ export function hevyColumnStepper({
       radius: px(16),
       line_width: px(2),
       color: COLOR.BORDER
-    }))
+    })
     valueWidget = text({
       x,
       y: boxY,

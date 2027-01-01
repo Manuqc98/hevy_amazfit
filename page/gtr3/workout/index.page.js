@@ -2,11 +2,11 @@ import { gettext } from 'i18n'
 import {
   COLOR,
   PAGES,
-  beginView,
-  clearView,
-  track,
-  smoothSwap,
-  cancelSmoothSwap,
+  DEVICE_HEIGHT,
+  createInHost,
+  mountGroupView,
+  destroyGroup,
+  cancelTransition,
   pageDots,
   text,
   button,
@@ -89,7 +89,7 @@ Page({
   state: {
     workout: null,
     view: 'set',
-    widgets: [],
+    group: null,
     activeTimer: null,
     isoRunning: false,
     isoStartedAt: 0,
@@ -129,34 +129,36 @@ Page({
   goToHome() {
     this.state.navigatingOut = true
     this.stopSubTimers()
-    smoothSwap('right', () => hmApp.reloadPage({ url: PAGES.HOME }))
+    hmApp.reloadPage({ url: PAGES.HOME })
   },
 
   switchView(nextView, dir = null) {
-    const doRender = () => {
-      this.stopSubTimers()
-      clearView(this.state.widgets)
-      this.state.view = nextView
-      beginView(this.state.widgets)
+    this.stopSubTimers()
+    this.state.view = nextView
 
-      const w = this.state.workout
-      if (!w) return this.goToHome()
-      if (isFinished(w) && nextView !== 'session') return this.goToSummary()
+    const w = this.state.workout
+    if (!w) return this.goToHome()
+    if (isFinished(w) && nextView !== 'session') return this.goToSummary()
 
-      if (nextView === 'rest') {
-        this.renderRestView(w)
-      } else if (nextView === 'session') {
-        this.renderSessionView(w)
-      } else {
-        this.renderSetView(w)
+    const estHeight =
+      nextView === 'session'
+        ? Math.max(DEVICE_HEIGHT, px(540) + w.exercises.length * px(76))
+        : DEVICE_HEIGHT
+
+    this.state.group = mountGroupView({
+      oldGroup: this.state.group,
+      direction: dir,
+      height: estHeight,
+      render: () => {
+        if (nextView === 'rest') {
+          this.renderRestView(w)
+        } else if (nextView === 'session') {
+          this.renderSessionView(w)
+        } else {
+          this.renderSetView(w)
+        }
       }
-    }
-
-    if (dir) {
-      smoothSwap(dir, doRender)
-    } else {
-      doRender()
-    }
+    })
   },
 
   build() {
@@ -447,16 +449,16 @@ Page({
 
     keepScreenOn(Math.max(120, initialRem + 20))
 
-    track(hmUI.createWidget(hmUI.widget.ARC_PROGRESS, {
+    createInHost(hmUI.widget.ARC_PROGRESS, {
       ...ARC_BASE,
       color: COLOR.TRACK,
       level: 100
-    }))
-    const progressArc = track(hmUI.createWidget(hmUI.widget.ARC_PROGRESS, {
+    })
+    const progressArc = createInHost(hmUI.widget.ARC_PROGRESS, {
       ...ARC_BASE,
       color: COLOR.PRIMARY,
       level: calcLevel(initialRem)
-    }))
+    })
 
     text({
       y: px(52),
@@ -581,15 +583,15 @@ Page({
     const totalSets = w.exercises.reduce((acc, e) => acc + e.sets.length, 0)
     const doneSets = summarize(w, nowSec()).setsDone
 
-    track(hmUI.createWidget(hmUI.widget.FILL_RECT, {
+    createInHost(hmUI.widget.FILL_RECT, {
       x: px(54),
       y,
       w: px(346),
       h: px(108),
       radius: px(18),
       color: COLOR.SURFACE
-    }))
-    track(hmUI.createWidget(hmUI.widget.STROKE_RECT, {
+    })
+    createInHost(hmUI.widget.STROKE_RECT, {
       x: px(54),
       y,
       w: px(346),
@@ -597,7 +599,7 @@ Page({
       radius: px(18),
       line_width: px(2),
       color: COLOR.BORDER
-    }))
+    })
 
     const clockText = text({
       y: y + px(10),
@@ -752,8 +754,9 @@ Page({
 
   onDestroy() {
     this.stopSubTimers()
-    cancelSmoothSwap()
-    beginView(null)
+    cancelTransition()
+    destroyGroup(this.state.group)
+    this.state.group = null
     if (typeof hmApp !== 'undefined' && typeof hmApp.unregisterGestureEvent === 'function') {
       hmApp.unregisterGestureEvent()
     }
