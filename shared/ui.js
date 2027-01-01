@@ -61,6 +61,103 @@ export function track(widget) {
   return widget
 }
 
+let swapTimer = null
+let swapCurtain = null
+let swapAccent = null
+
+function cleanupSwap() {
+  if (swapTimer != null) {
+    timer.stopTimer(swapTimer)
+    swapTimer = null
+  }
+  if (swapCurtain) {
+    try { hmUI.deleteWidget(swapCurtain) } catch (_) {}
+    swapCurtain = null
+  }
+  if (swapAccent) {
+    try { hmUI.deleteWidget(swapAccent) } catch (_) {}
+    swapAccent = null
+  }
+}
+
+/**
+ * Transición direccional ligera (~95 ms, 4 pasos) para cambios de vista sin reloadPage.
+ * Usa solo 2 rectángulos temporales sobre el framebuffer y los destruye al terminar.
+ * @param {'left'|'right'} direction dirección del movimiento ('left' = avanzar, 'right' = volver)
+ * @param {() => void} onSwap callback que sustituye los widgets en el punto medio
+ */
+export function smoothSwap(direction, onSwap) {
+  cleanupSwap()
+  const dir = direction === 'right' ? 1 : -1
+  const W = DEVICE_WIDTH
+  const H = DEVICE_HEIGHT
+
+  // Telón que entra en 2 pasos, intercambia la vista y sale en 2 pasos (~95 ms total)
+  const frames = [
+    { x: dir < 0 ? Math.round(W * 0.45) : -Math.round(W * 0.45), swap: false },
+    { x: 0, swap: true },
+    { x: dir < 0 ? -Math.round(W * 0.5) : Math.round(W * 0.5), swap: false }
+  ]
+
+  const accentX = (x) => (dir < 0 ? x : x + W - px(4))
+  const f0 = frames[0]
+
+  swapCurtain = hmUI.createWidget(hmUI.widget.FILL_RECT, {
+    x: f0.x,
+    y: 0,
+    w: W,
+    h: H,
+    color: COLOR.BG
+  })
+  swapAccent = hmUI.createWidget(hmUI.widget.FILL_RECT, {
+    x: accentX(f0.x),
+    y: 0,
+    w: px(4),
+    h: H,
+    color: COLOR.PRIMARY
+  })
+
+  let step = 1
+  swapTimer = timer.createTimer(28, 28, () => {
+    if (step >= frames.length) {
+      cleanupSwap()
+      return
+    }
+    const f = frames[step]
+    step++
+    if (f.swap) {
+      // Mueve el telón a pantalla completa, intercambia widgets debajo y vuelve a subir el telón encima
+      swapCurtain.setProperty(hmUI.prop.X, 0)
+      swapAccent.setProperty(hmUI.prop.X, accentX(0))
+      onSwap()
+      // Re-crea el telón arriba del z-order tras pintar los nuevos widgets para el barrido de salida
+      try { hmUI.deleteWidget(swapCurtain) } catch (_) {}
+      try { hmUI.deleteWidget(swapAccent) } catch (_) {}
+      swapCurtain = hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: 0,
+        y: 0,
+        w: W,
+        h: H,
+        color: COLOR.BG
+      })
+      swapAccent = hmUI.createWidget(hmUI.widget.FILL_RECT, {
+        x: accentX(0),
+        y: 0,
+        w: px(4),
+        h: H,
+        color: COLOR.PRIMARY
+      })
+    } else {
+      swapCurtain.setProperty(hmUI.prop.X, f.x)
+      swapAccent.setProperty(hmUI.prop.X, accentX(f.x))
+    }
+  }, {})
+}
+
+export function cancelSmoothSwap() {
+  cleanupSwap()
+}
+
 /** Dibuja los dos puntos de paginación superiores estilo Hevy Watch (`● ○` o `○ ●`). */
 export function pageDots(activeIdx) {
   const cy = px(16)
@@ -156,7 +253,18 @@ export function confirmButton({ confirmText, onConfirm, ...opts }) {
  *   └───────────┘
  *   [ - ]
  */
-export function hevyColumnStepper({ x, y, w, label, value, valueSize = px(42), onStep, onValueClick }) {
+export function hevyColumnStepper({
+  x,
+  y,
+  w,
+  label,
+  value,
+  valueSize = px(44),
+  stepH = px(42),
+  boxH = px(74),
+  onStep,
+  onValueClick
+}) {
   text({
     x,
     y,
@@ -167,9 +275,7 @@ export function hevyColumnStepper({ x, y, w, label, value, valueSize = px(42), o
     text_size: px(21)
   })
 
-  const stepH = px(38)
   const boxY = y + px(28) + stepH + px(4)
-  const boxH = px(66)
   const minusY = boxY + boxH + px(4)
 
   button({

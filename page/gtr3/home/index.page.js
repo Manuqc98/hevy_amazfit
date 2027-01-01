@@ -1,5 +1,17 @@
 import { gettext } from 'i18n'
-import { COLOR, PAGES, text, button, confirmButton } from '../../../shared/ui'
+import {
+  COLOR,
+  PAGES,
+  DEVICE_WIDTH,
+  beginView,
+  clearView,
+  track,
+  smoothSwap,
+  cancelSmoothSwap,
+  text,
+  button,
+  confirmButton
+} from '../../../shared/ui'
 import { MOCK_ROUTINES } from '../../../shared/mock-routines'
 import { ERROR_CODES } from '../../../shared/protocol'
 import {
@@ -25,7 +37,16 @@ function formatBleError(code) {
 
 Page({
   state: {
-    busy: false
+    busy: false,
+    widgets: [],
+    progressTimer: null
+  },
+
+  stopProgressTimer() {
+    if (this.state.progressTimer != null) {
+      timer.stopTimer(this.state.progressTimer)
+      this.state.progressTimer = null
+    }
   },
 
   onInit() {
@@ -33,8 +54,11 @@ Page({
     fetchPrefsFromPhone(2500)
   },
 
-  build() {
-    releaseScreen()
+  renderHome() {
+    this.stopProgressTimer()
+    clearView(this.state.widgets)
+    beginView(this.state.widgets)
+
     const active = loadActive()
     const pending = loadPending()
     const routines = sortRoutinesByUpcomingDay(loadRoutines() || MOCK_ROUTINES, new Date())
@@ -67,12 +91,15 @@ Page({
         confirmText: gettext('confirmDiscard'),
         text_size: px(24),
         onConfirm: () => {
+          vibrateTap()
           clearActive()
-          hmApp.reloadPage({ url: PAGES.HOME })
+          smoothSwap('right', () => this.renderHome())
         }
       })
       y += px(60)
     }
+
+    let statusWidget = null
 
     if (pending.length > 0) {
       let retryBtn = null
@@ -91,10 +118,10 @@ Page({
           flushPendingUploads().then(({ sent, remaining, lastError }) => {
             this.state.busy = false
             if (sent > 0) {
-              hmApp.reloadPage({ url: PAGES.HOME })
+              smoothSwap('left', () => this.renderHome())
             } else {
               retryBtn.setLabel(`${gettext('retryUploads')} (${remaining})`)
-              statusWidget.setProperty(hmUI.prop.TEXT, formatBleError(lastError))
+              if (statusWidget) statusWidget.setProperty(hmUI.prop.TEXT, formatBleError(lastError))
             }
           })
         }
@@ -146,7 +173,32 @@ Page({
       y += px(84)
     })
 
-    const statusWidget = text({
+    // Barra de progreso visual para "Sincronizar Hevy" (oculta hasta pulsar)
+    const barW = px(280)
+    const barH = px(14)
+    const barX = Math.round((DEVICE_WIDTH - barW) / 2)
+    const barY = y + px(10)
+
+    const progTrack = track(hmUI.createWidget(hmUI.widget.FILL_RECT, {
+      x: barX,
+      y: barY,
+      w: barW,
+      h: barH,
+      radius: px(7),
+      color: COLOR.SURFACE
+    }))
+    const progFill = track(hmUI.createWidget(hmUI.widget.FILL_RECT, {
+      x: barX,
+      y: barY,
+      w: px(16),
+      h: barH,
+      radius: px(7),
+      color: COLOR.PRIMARY
+    }))
+    progTrack.setProperty(hmUI.prop.VISIBLE, false)
+    progFill.setProperty(hmUI.prop.VISIBLE, false)
+
+    statusWidget = text({
       y,
       h: px(34),
       text: '',
@@ -166,13 +218,40 @@ Page({
         if (this.state.busy) return
         this.state.busy = true
         vibrateTap()
-        statusWidget.setProperty(hmUI.prop.TEXT, gettext('syncing'))
+
+        // Muestra barra de progreso animada en lugar del texto plano
+        statusWidget.setProperty(hmUI.prop.TEXT, '')
+        progTrack.setProperty(hmUI.prop.VISIBLE, true)
+        progFill.setProperty(hmUI.prop.VISIBLE, true)
+
+        let pct = 12
+        const setBar = (p) => {
+          const wPx = Math.max(px(16), Math.round((barW * p) / 100))
+          progFill.setProperty(hmUI.prop.W, wPx)
+        }
+        setBar(pct)
+
+        this.stopProgressTimer()
+        this.state.progressTimer = timer.createTimer(80, 80, () => {
+          // Avance suave con desaceleración hasta el 86% mientras llega la respuesta BLE
+          if (pct < 86) {
+            pct = Math.min(86, pct + Math.max(2, Math.round((88 - pct) * 0.14)))
+            setBar(pct)
+          }
+        }, {})
 
         syncRoutinesFromPhone().then((res) => {
+          this.stopProgressTimer()
           this.state.busy = false
           if (res && res.ok) {
-            hmApp.reloadPage({ url: PAGES.HOME })
+            setBar(100)
+            this.state.progressTimer = timer.createTimer(140, 140, () => {
+              this.stopProgressTimer()
+              smoothSwap('left', () => this.renderHome())
+            }, {})
           } else {
+            progTrack.setProperty(hmUI.prop.VISIBLE, false)
+            progFill.setProperty(hmUI.prop.VISIBLE, false)
             statusWidget.setProperty(hmUI.prop.TEXT, formatBleError(res && res.error))
           }
         })
@@ -184,7 +263,15 @@ Page({
     text({ y, h: px(60), text: '' })
   },
 
+  build() {
+    releaseScreen()
+    this.renderHome()
+  },
+
   onDestroy() {
+    this.stopProgressTimer()
+    cancelSmoothSwap()
+    beginView(null)
     stopVibrate()
   }
 })

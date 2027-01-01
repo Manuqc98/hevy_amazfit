@@ -5,6 +5,8 @@ import {
   beginView,
   clearView,
   track,
+  smoothSwap,
+  cancelSmoothSwap,
   pageDots,
   text,
   button,
@@ -127,25 +129,33 @@ Page({
   goToHome() {
     this.state.navigatingOut = true
     this.stopSubTimers()
-    hmApp.reloadPage({ url: PAGES.HOME })
+    smoothSwap('right', () => hmApp.reloadPage({ url: PAGES.HOME }))
   },
 
-  switchView(nextView) {
-    this.stopSubTimers()
-    clearView(this.state.widgets)
-    this.state.view = nextView
-    beginView(this.state.widgets)
+  switchView(nextView, dir = null) {
+    const doRender = () => {
+      this.stopSubTimers()
+      clearView(this.state.widgets)
+      this.state.view = nextView
+      beginView(this.state.widgets)
 
-    const w = this.state.workout
-    if (!w) return this.goToHome()
-    if (isFinished(w) && nextView !== 'session') return this.goToSummary()
+      const w = this.state.workout
+      if (!w) return this.goToHome()
+      if (isFinished(w) && nextView !== 'session') return this.goToSummary()
 
-    if (nextView === 'rest') {
-      this.renderRestView(w)
-    } else if (nextView === 'session') {
-      this.renderSessionView(w)
+      if (nextView === 'rest') {
+        this.renderRestView(w)
+      } else if (nextView === 'session') {
+        this.renderSessionView(w)
+      } else {
+        this.renderSetView(w)
+      }
+    }
+
+    if (dir) {
+      smoothSwap(dir, doRender)
     } else {
-      this.renderSetView(w)
+      doRender()
     }
   },
 
@@ -163,17 +173,17 @@ Page({
     keepScreenOn(120)
 
     // Gestos laterales estilo Hevy Watch: deslizar izquierda abre Panel de Sesión;
-    // deslizar derecha en Panel de Sesión vuelve a la serie activa sin recargar página.
+    // deslizar derecha en Panel de Sesión vuelve a la serie activa con transición suave.
     if (typeof hmApp !== 'undefined' && typeof hmApp.registerGestureEvent === 'function') {
       hmApp.registerGestureEvent((event) => {
         if (event === hmApp.gesture.LEFT && this.state.view === 'set') {
           vibrateTap()
-          this.switchView('session')
+          this.switchView('session', 'left')
           return true
         }
         if (event === hmApp.gesture.RIGHT && this.state.view === 'session') {
           vibrateTap()
-          this.switchView('set')
+          this.switchView('set', 'right')
           return true
         }
         return false
@@ -352,28 +362,28 @@ Page({
     text({
       x: px(54),
       w: px(346),
-      y: px(284),
+      y: px(298),
       h: px(28),
       text: subLine,
       color: COLOR.MUTED,
-      text_size: px(21)
+      text_size: px(22)
     })
 
-    const barY = px(318)
-    const barH = px(72)
+    const barY = px(334)
+    const barH = px(76)
 
     button({
-      x: px(82),
+      x: px(78),
       y: barY,
-      w: px(72),
+      w: px(76),
       h: barH,
       text: '‹',
-      text_size: px(42),
+      text_size: px(44),
       click_func: () => {
         vibrateTap()
         moveExercise(w, -1)
         saveActive(w)
-        this.switchView('set')
+        this.switchView('set', 'right')
       }
     })
 
@@ -384,7 +394,7 @@ Page({
       h: barH,
       variant: 'primary',
       text: '✓',
-      text_size: px(40),
+      text_size: px(42),
       click_func: () => {
         const elapsed = hasDur ? this.currentIsoElapsed() : 0
         const stoppedEarly = hasDur && (this.state.isoRunning || (elapsed > 0 && !this.state.isoDone))
@@ -395,9 +405,9 @@ Page({
         if (finished) {
           this.goToSummary()
         } else if (rest > 0) {
-          this.switchView('rest')
+          this.switchView('rest', 'left')
         } else {
-          this.switchView('set')
+          this.switchView('set', 'left')
         }
       }
     })
@@ -405,28 +415,15 @@ Page({
     button({
       x: px(300),
       y: barY,
-      w: px(72),
+      w: px(76),
       h: barH,
       text: '›',
-      text_size: px(42),
+      text_size: px(44),
       click_func: () => {
         vibrateTap()
         moveExercise(w, 1)
         saveActive(w)
-        this.switchView('set')
-      }
-    })
-
-    button({
-      y: px(398),
-      w: px(140),
-      h: px(36),
-      text: gettext('sessionOptions'),
-      color: COLOR.MUTED,
-      text_size: px(19),
-      click_func: () => {
-        vibrateTap()
-        this.switchView('session')
+        this.switchView('set', 'left')
       }
     })
   },
@@ -505,7 +502,7 @@ Page({
       this.state.restLeaving = true
       clearRest(w)
       saveActive(w)
-      this.switchView('set')
+      this.switchView('set', 'right')
     }
 
     const adjustRest = (delta) => {
@@ -648,7 +645,7 @@ Page({
       text_size: px(24),
       click_func: () => {
         vibrateTap()
-        this.switchView('set')
+        this.switchView('set', 'right')
       }
     })
     y += px(68)
@@ -664,7 +661,7 @@ Page({
         addSet(w)
         saveActive(w)
         vibrateTap()
-        this.switchView('set')
+        this.switchView('set', 'right')
       }
     })
     y += px(70)
@@ -744,7 +741,7 @@ Page({
           jumpToExercise(w, idx)
           saveActive(w)
           vibrateTap()
-          this.switchView('set')
+          this.switchView('set', 'right')
         }
       })
       y += px(74)
@@ -755,6 +752,7 @@ Page({
 
   onDestroy() {
     this.stopSubTimers()
+    cancelSmoothSwap()
     beginView(null)
     if (typeof hmApp !== 'undefined' && typeof hmApp.unregisterGestureEvent === 'function') {
       hmApp.unregisterGestureEvent()

@@ -1,5 +1,5 @@
 import { gettext } from 'i18n'
-import { COLOR, PAGES, text, button, confirmButton } from '../../../shared/ui'
+import { COLOR, PAGES, smoothSwap, cancelSmoothSwap, text, button, confirmButton } from '../../../shared/ui'
 import { loadActive, saveActive, clearActive, enqueuePending } from '../../../shared/storage'
 import { uploadWorkoutToPhone } from '../../../shared/ble-client'
 import { summarize, toUploadPayload, isFinished, fmtKg } from '../../../shared/workout-model'
@@ -11,10 +11,10 @@ Page({
   },
 
   scheduleReturnHome() {
-    this.state.exitTimer = timer.createTimer(1000, 1000, () => {
+    this.state.exitTimer = timer.createTimer(900, 900, () => {
       timer.stopTimer(this.state.exitTimer)
       this.state.exitTimer = null
-      hmApp.reloadPage({ url: PAGES.HOME })
+      smoothSwap('right', () => hmApp.reloadPage({ url: PAGES.HOME }))
     }, {})
   },
 
@@ -161,7 +161,7 @@ Page({
         onConfirm: () => {
           if (saving) return
           clearActive()
-          hmApp.reloadPage({ url: PAGES.HOME })
+          smoothSwap('right', () => hmApp.reloadPage({ url: PAGES.HOME }))
         }
       })
     }
@@ -172,6 +172,7 @@ Page({
       timer.stopTimer(this.state.exitTimer)
       this.state.exitTimer = null
     }
+    cancelSmoothSwap()
     stopVibrate()
   }
 })
