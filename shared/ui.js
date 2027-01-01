@@ -51,10 +51,14 @@ export function text(opts) {
   })
 }
 
-/** Botón redondeado; centrado horizontalmente salvo que se pase `x`. */
+/**
+ * Botón redondeado; centrado horizontalmente salvo que se pase `x`.
+ * Adjunta `.setLabel(newText, extraProps)` usando `hmUI.prop.MORE` (en Zepp OS 1.0
+ * `hmUI.prop.TEXT` no repinta widgets BUTTON; solo funciona con `prop.MORE`).
+ */
 export function button({ x, y, w = px(300), h = px(72), variant = 'secondary', ...opts }) {
   const [normal, press] = VARIANTS[variant] || VARIANTS.secondary
-  return hmUI.createWidget(hmUI.widget.BUTTON, {
+  const cfg = {
     x: x == null ? Math.round((DEVICE_WIDTH - w) / 2) : x,
     y,
     w,
@@ -65,18 +69,29 @@ export function button({ x, y, w = px(300), h = px(72), variant = 'secondary', .
     normal_color: normal,
     press_color: press,
     ...opts
-  })
+  }
+  const widget = hmUI.createWidget(hmUI.widget.BUTTON, cfg)
+  widget.setLabel = (newText, extra = {}) => {
+    Object.assign(cfg, { text: newText }, extra)
+    widget.setProperty(hmUI.prop.MORE, cfg)
+  }
+  return widget
 }
 
-/** Botón que pide un segundo toque (cambia su texto a `confirmText`) antes de ejecutar. */
+/** Botón que pide un segundo toque (cambia texto y color a ámbar) antes de ejecutar. */
 export function confirmButton({ confirmText, onConfirm, ...opts }) {
   let armed = false
-  const btn = button({
+  let btn = null
+  btn = button({
     ...opts,
     click_func: () => {
       if (armed) return onConfirm()
       armed = true
-      btn.setProperty(hmUI.prop.TEXT, confirmText)
+      btn.setLabel(confirmText, {
+        normal_color: COLOR.ACCENT,
+        press_color: COLOR.ACCENT_PRESS,
+        color: 0x000000
+      })
     }
   })
   return btn
@@ -85,6 +100,7 @@ export function confirmButton({ confirmText, onConfirm, ...opts }) {
 /**
  * Fila "[ - ]  valor  [ + ]" segura dentro del bisel circular (x = 44..410).
  * Si se pasa `onValueClick`, el valor central es un botón pulsable (crono isométrico).
+ * Devuelve el widget con `.setLabel(str)` unificado para TEXT y BUTTON.
  */
 export function stepperRow({ y, h = px(68), value, onStep, onValueClick }) {
   const bw = px(84)
@@ -126,7 +142,7 @@ export function stepperRow({ y, h = px(68), value, onStep, onValueClick }) {
       click_func: onValueClick
     })
   }
-  return text({
+  const label = text({
     x: centerX,
     w: centerW,
     y,
@@ -134,4 +150,6 @@ export function stepperRow({ y, h = px(68), value, onStep, onValueClick }) {
     text: value,
     text_size: px(34)
   })
+  label.setLabel = (newText) => label.setProperty(hmUI.prop.TEXT, newText)
+  return label
 }

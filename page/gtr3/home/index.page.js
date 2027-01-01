@@ -90,13 +90,13 @@ Page({
           if (this.state.busy) return
           this.state.busy = true
           vibrateTap()
-          retryBtn.setProperty(hmUI.prop.TEXT, gettext('uploading'))
+          retryBtn.setLabel(gettext('uploading'))
           flushPendingUploads().then(({ sent, remaining, lastError }) => {
             this.state.busy = false
             if (sent > 0) {
               hmApp.reloadPage({ url: PAGES.HOME })
             } else {
-              retryBtn.setProperty(hmUI.prop.TEXT, `${gettext('retryUploads')} (${remaining})`)
+              retryBtn.setLabel(`${gettext('retryUploads')} (${remaining})`)
               statusWidget.setProperty(hmUI.prop.TEXT, formatBleError(lastError))
             }
           })

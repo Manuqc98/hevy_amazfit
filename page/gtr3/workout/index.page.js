@@ -151,7 +151,7 @@ Page({
         if (this.state.isoRunning) {
           this.state.isoElapsedBase = this.currentIsoElapsed()
           this.stopIsoTimer()
-          durWidget.setProperty(hmUI.prop.TEXT, durLabel())
+          durWidget.setLabel(durLabel())
           return
         }
         if (this.state.isoDone) {
@@ -161,7 +161,7 @@ Page({
         this.state.isoStartedAt = nowSec()
         this.state.isoRunning = true
         keepScreenOn(Math.max(90, set.s - this.state.isoElapsedBase + 30))
-        durWidget.setProperty(hmUI.prop.TEXT, durLabel())
+        durWidget.setLabel(durLabel())
 
         this.state.isoTimer = timer.createTimer(500, 500, () => {
           const elapsed = this.currentIsoElapsed()
@@ -169,11 +169,11 @@ Page({
             this.stopIsoTimer()
             this.state.isoElapsedBase = set.s
             this.state.isoDone = true
-            durWidget.setProperty(hmUI.prop.TEXT, durLabel())
+            durWidget.setLabel(durLabel())
             vibrateAlert(3)
             return
           }
-          durWidget.setProperty(hmUI.prop.TEXT, durLabel())
+          durWidget.setLabel(durLabel())
         }, {})
       }
 
@@ -188,7 +188,7 @@ Page({
           this.state.isoElapsedBase = 0
           this.state.isoDone = false
           saveActive(w)
-          durWidget.setProperty(hmUI.prop.TEXT, durLabel())
+          durWidget.setLabel(durLabel())
         }
       })
     }

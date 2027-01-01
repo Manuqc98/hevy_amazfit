@@ -51,7 +51,18 @@ export function writeJSON(name, data) {
 }
 
 export function remove(name) {
-  hmFS.remove(name)
+  try {
+    hmFS.remove(name)
+  } catch (_) {}
+  // Fallback defensivo para Zepp OS 1.0: si hmFS.remove no borra el fichero,
+  // lo truncamos a 0 bytes para que readText() devuelva null.
+  try {
+    const [stat, err] = hmFS.stat(name)
+    if (err === 0 && stat && stat.size > 0) {
+      const fd = hmFS.open(name, hmFS.O_CREAT | hmFS.O_RDWR | hmFS.O_TRUNC)
+      hmFS.close(fd)
+    }
+  } catch (_) {}
 }
 
 // --- Atajos de dominio ---
