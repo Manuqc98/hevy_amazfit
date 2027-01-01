@@ -1,6 +1,6 @@
 # 🏋️ LiftSync for Hevy (`hevy_amazfit`)
 
-Aplicación nativa de **Zepp OS 1.0** para **Amazfit GTR 3** (`454×454 px` AMOLED) conectada con **Hevy**. Permite descargar tus rutinas al reloj, entrenar **100% offline** (sin sacar el móvil en el gimnasio), cronometrar series isométricas y descansos con vibración háptica, y subir el entrenamiento completado a tu cuenta de Hevy al terminar.
+Aplicación nativa de **Zepp OS** (API Level `1.0+`) para **toda la gama de relojes Amazfit** (más de **45 modelos** redondos y cuadrados: GTR 3 / 3 Pro / 4 / Mini, GTS 3 / 4 / 4 Mini, Balance / 2 / 3 / Ultra, T-Rex 2 / 3 / Ultra, Cheetah, Active / 2 / 3 / Edge, Bip 5 / 6 / Max, Falcon) conectada con **Hevy**. Permite descargar tus rutinas al reloj, entrenar **100% offline** sin sacar el móvil en el gimnasio, cronometrar series isométricas y descansos con vibración háptica, y subir el entrenamiento completado a tu cuenta de Hevy al terminar.
 
 > **Aviso:** *LiftSync for Hevy* es un proyecto independiente y no oficial. No está afiliado ni respaldado por Hevy.
 
@@ -8,14 +8,17 @@ Aplicación nativa de **Zepp OS 1.0** para **Amazfit GTR 3** (`454×454 px` AMOL
 
 ## ✨ Características
 
+- **Compatible con toda la gama Amazfit (Zepp OS 1.0–5.0):** compilada sobre API Level `1.0` con escalado proporcional automático (`common` target, 101 variantes de hardware redondas y cuadradas).
 - **100% Offline-First:** cada serie completada se guarda al instante en el sistema de archivos del reloj (`hmFS`). Si la app se cierra o pierdes conexión Bluetooth, puedes reanudar exactamente donde lo dejaste.
+- **Estética Hevy Watch + pulso en vivo:** interfaz AMOLED oscura en Azul Hevy (`#1780EA`), tarjetas `KG` | `REPS` lado a lado, barra inferior `< [ ✓ ] >` y frecuencia cardíaca en vivo del sensor óptico del reloj.
+- **Ordenación inteligente por día de la semana:** si el título de tus rutinas incluye el día (ej. *Lunes*, *Miércoles*, *Monday*...), coloca automáticamente primero el entreno de hoy o el próximo en el calendario.
 - **Soporte completo de tipos de serie:**
   - `weight_reps` (peso `±2.5 / ±1.25 / ±1 kg` y repeticiones `±1` / pulsación larga `±5`)
   - `reps_only` (peso corporal: dominadas, fondos, V-ups…)
   - `duration` (cardio / planchas con cronómetro pulsable)
   - `weight_duration` (ejercicios isométricos con carga + cuenta atrás con 3 vibraciones al terminar)
 - **Temporizador de descanso inteligente:** anillo circular de progreso, cuenta atrás exacta por reloj del sistema, botones `-15s` / `+15s` / `Saltar`, vista previa de la siguiente serie y patrón de **3 vibraciones intensas** al llegar a `00:00`.
-- **Cola de subida en 2 niveles:** si terminas sin cobertura en el gimnasio, el móvil guarda el entrenamiento en cola; si dejas el móvil en la taquilla (sin BLE), el reloj lo conserva en `pending_uploads.json` y muestra **↑ Reintentar subida** en la pantalla principal.
+- **Cola de subida en 2 niveles:** si terminas sin cobertura en el gimnasio, el móvil guarda el entrenamiento en cola; si dejas el móvil en la taquilla (sin BLE), el reloj lo conserva en `pending_uploads.json` y muestra **Reintentar subida** en la pantalla principal.
 - **API Oficial de Hevy v1 (`api-key`):** integración directa contra `https://api.hevyapp.com/v1` (requiere Hevy Pro), sin caducidad de tokens y 100% compatible con la **Zepp App Store**.
 - **Privacidad por diseño:** ninguna API Key se compila en el paquete `.zab`. Cada usuario introduce la suya en los **Ajustes de la app Zepp**, guardada exclusivamente en su teléfono (`settingsStorage`) y enviada directamente a `api.hevyapp.com`.
 - **Internacionalización:** Inglés (`en-US`) y Español (`es-ES`).
@@ -30,7 +33,7 @@ Aplicación nativa de **Zepp OS 1.0** para **Amazfit GTR 3** (`454×454 px` AMOL
   npm install -g @zeppos/zeus-cli
   ```
 - **Para probar en reloj físico:**
-  - Un **Amazfit GTR 3** emparejado con la **app Zepp** (Android o iOS).
+  - Un reloj **Amazfit con Zepp OS** emparejado con la **app Zepp** (Android o iOS).
   - Cuenta gratuita en [Zepp Open Platform](https://console.zepp.com/).
   - **Modo Desarrollador** activado en la app Zepp (*Perfil → Ajustes → Acerca de → pulsar 7 veces en el icono de Zepp*).
 - **Opcional (para probar en ordenador):** [Zepp OS Simulator](https://docs.zepp.com/docs/guides/tools/simulator/download/).

@@ -2,7 +2,7 @@ msgid "settingsTitle"
 msgstr "LiftSync for Hevy"
 
 msgid "settingsSubtitle"
-msgstr "Unofficial companion app for Hevy (Amazfit GTR 3)"
+msgstr "Unofficial companion app for Hevy (Amazfit / Zepp OS)"
 
 msgid "statusConfigured"
 msgstr "✓ Hevy API Key configured"

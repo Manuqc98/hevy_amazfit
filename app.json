@@ -21,7 +21,7 @@
     }
   },
   "targets": {
-    "gtr3": {
+    "common": {
       "module": {
         "page": {
           "pages": [
@@ -40,12 +40,408 @@
       },
       "platforms": [
         {
-          "name": "gtr3",
+          "name": "Zurich",
+          "deviceSource": 224
+        },
+        {
+          "name": "ZurichW",
+          "deviceSource": 225
+        },
+        {
+          "name": "Verona",
           "deviceSource": 226
         },
         {
-          "name": "gtr3-w",
+          "name": "VeronaW",
           "deviceSource": 227
+        },
+        {
+          "name": "Madrid",
+          "deviceSource": 229
+        },
+        {
+          "name": "MadridW",
+          "deviceSource": 230
+        },
+        {
+          "name": "SofiaW",
+          "deviceSource": 242
+        },
+        {
+          "name": "Provence",
+          "deviceSource": 246
+        },
+        {
+          "name": "ProvenceW",
+          "deviceSource": 247
+        },
+        {
+          "name": "LeidenW",
+          "deviceSource": 251
+        },
+        {
+          "name": "Vienna",
+          "deviceSource": 414
+        },
+        {
+          "name": "ViennaW",
+          "deviceSource": 415
+        },
+        {
+          "name": "Teide",
+          "deviceSource": 418
+        },
+        {
+          "name": "Teidew",
+          "deviceSource": 419
+        },
+        {
+          "name": "Madrid2",
+          "deviceSource": 6095106
+        },
+        {
+          "name": "Andes",
+          "deviceSource": 6553856
+        },
+        {
+          "name": "AndesW",
+          "deviceSource": 6553857
+        },
+        {
+          "name": "FlorenceW",
+          "deviceSource": 7864577
+        },
+        {
+          "name": "Berlin",
+          "deviceSource": 7930112
+        },
+        {
+          "name": "BerlinW",
+          "deviceSource": 7930113
+        },
+        {
+          "name": "Lille",
+          "deviceSource": 7995648
+        },
+        {
+          "name": "Lillew",
+          "deviceSource": 7995649
+        },
+        {
+          "name": "Cheetah",
+          "deviceSource": 8126720
+        },
+        {
+          "name": "CheetahW",
+          "deviceSource": 8126721
+        },
+        {
+          "name": "KentahW",
+          "deviceSource": 8126727
+        },
+        {
+          "name": "Swift",
+          "deviceSource": 8192256
+        },
+        {
+          "name": "SwiftW",
+          "deviceSource": 8192257
+        },
+        {
+          "name": "SwordfishW",
+          "deviceSource": 8257793
+        },
+        {
+          "name": "Hannover（国内）",
+          "deviceSource": 8323328
+        },
+        {
+          "name": "Hannover（海外版）",
+          "deviceSource": 8323329
+        },
+        {
+          "name": "Etna（国内版）",
+          "deviceSource": 8388864
+        },
+        {
+          "name": "Etna（海外版）",
+          "deviceSource": 8388865
+        },
+        {
+          "name": "AltaiW",
+          "deviceSource": 8454401
+        },
+        {
+          "name": "Monaco",
+          "deviceSource": 8519936
+        },
+        {
+          "name": "MonacoWN",
+          "deviceSource": 8519937
+        },
+        {
+          "name": "MonacoW",
+          "deviceSource": 8519939
+        },
+        {
+          "name": "Matterhorn",
+          "deviceSource": 8716544
+        },
+        {
+          "name": "MatterhornWN",
+          "deviceSource": 8716545
+        },
+        {
+          "name": "MatterhornW",
+          "deviceSource": 8716547
+        },
+        {
+          "name": "KunlunW",
+          "deviceSource": 8782081
+        },
+        {
+          "name": "KunlunWA",
+          "deviceSource": 8782088
+        },
+        {
+          "name": "KunlunWAWalmart",
+          "deviceSource": 8782089
+        },
+        {
+          "name": "Milan",
+          "deviceSource": 8913152
+        },
+        {
+          "name": "MilanWNFC",
+          "deviceSource": 8913153
+        },
+        {
+          "name": "MilanW",
+          "deviceSource": 8913155
+        },
+        {
+          "name": "MilanWNA",
+          "deviceSource": 8913159
+        },
+        {
+          "name": "Madrid3W",
+          "deviceSource": 9437441
+        },
+        {
+          "name": "Zurich2W",
+          "deviceSource": 9502977
+        },
+        {
+          "name": "Lyon",
+          "deviceSource": 9568512
+        },
+        {
+          "name": "LyonWN",
+          "deviceSource": 9568513
+        },
+        {
+          "name": "LyonW",
+          "deviceSource": 9568515
+        },
+        {
+          "name": "Pamir",
+          "deviceSource": 9765120
+        },
+        {
+          "name": "PamirW",
+          "deviceSource": 9765121
+        },
+        {
+          "name": "Rome",
+          "deviceSource": 9830656
+        },
+        {
+          "name": "RomeWNFC",
+          "deviceSource": 9830657
+        },
+        {
+          "name": "RomeW",
+          "deviceSource": 9830659
+        },
+        {
+          "name": "Munich3S",
+          "deviceSource": 9978112
+        },
+        {
+          "name": "MunichWN3S",
+          "deviceSource": 9978113
+        },
+        {
+          "name": "Milan64",
+          "deviceSource": 10092800
+        },
+        {
+          "name": "MilanWNFC64",
+          "deviceSource": 10092801
+        },
+        {
+          "name": "MilanW64",
+          "deviceSource": 10092803
+        },
+        {
+          "name": "MilanWNA64",
+          "deviceSource": 10092807
+        },
+        {
+          "name": "PamirW64",
+          "deviceSource": 10158337
+        },
+        {
+          "name": "Rome64",
+          "deviceSource": 10223872
+        },
+        {
+          "name": "RomeWNFC64",
+          "deviceSource": 10223873
+        },
+        {
+          "name": "RomeW64",
+          "deviceSource": 10223875
+        },
+        {
+          "name": "Warsaw",
+          "deviceSource": 10486016
+        },
+        {
+          "name": "WarsawWN",
+          "deviceSource": 10486017
+        },
+        {
+          "name": "WarsawW",
+          "deviceSource": 10486019
+        },
+        {
+          "name": "Rocky",
+          "deviceSource": 10551552
+        },
+        {
+          "name": "RockyWN",
+          "deviceSource": 10551553
+        },
+        {
+          "name": "RockyW",
+          "deviceSource": 10551555
+        },
+        {
+          "name": "MilanWGolf",
+          "deviceSource": 10617091
+        },
+        {
+          "name": "Rimo",
+          "deviceSource": 10682624
+        },
+        {
+          "name": "RimoWN",
+          "deviceSource": 10682625
+        },
+        {
+          "name": "RimoW",
+          "deviceSource": 10682627
+        },
+        {
+          "name": "GenevaWN",
+          "deviceSource": 10813697
+        },
+        {
+          "name": "GenevaW",
+          "deviceSource": 10813699
+        },
+        {
+          "name": "Makalu",
+          "deviceSource": 10879232
+        },
+        {
+          "name": "MakaluWN",
+          "deviceSource": 10879233
+        },
+        {
+          "name": "MakaluW",
+          "deviceSource": 10879235
+        },
+        {
+          "name": "Cologne",
+          "deviceSource": 10944768
+        },
+        {
+          "name": "CologneWN",
+          "deviceSource": 10944769
+        },
+        {
+          "name": "CologneW",
+          "deviceSource": 10944771
+        },
+        {
+          "name": "CologneSW",
+          "deviceSource": 10948867
+        },
+        {
+          "name": "Windermere",
+          "deviceSource": 11010304
+        },
+        {
+          "name": "WindermereWN",
+          "deviceSource": 11010305
+        },
+        {
+          "name": "WindermereW",
+          "deviceSource": 11010307
+        },
+        {
+          "name": "Oslo",
+          "deviceSource": 11075840
+        },
+        {
+          "name": "OsloWN",
+          "deviceSource": 11075841
+        },
+        {
+          "name": "Oslo3S",
+          "deviceSource": 11092224
+        },
+        {
+          "name": "OsloWN3S",
+          "deviceSource": 11092225
+        },
+        {
+          "name": "Dublin",
+          "deviceSource": 11141376
+        },
+        {
+          "name": "DublinWN",
+          "deviceSource": 11141377
+        },
+        {
+          "name": "DublinW",
+          "deviceSource": 11141379
+        },
+        {
+          "name": "DublinTi",
+          "deviceSource": 11145472
+        },
+        {
+          "name": "DublinTiWN",
+          "deviceSource": 11145473
+        },
+        {
+          "name": "DublinTiW",
+          "deviceSource": 11145475
+        },
+        {
+          "name": "PikeW",
+          "deviceSource": 11206915
+        },
+        {
+          "name": "Atlas",
+          "deviceSource": 11403520
+        },
+        {
+          "name": "AtlasWN",
+          "deviceSource": 11403521
         }
       ],
       "designWidth": 454
