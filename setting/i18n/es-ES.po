@@ -5,10 +5,10 @@ msgid "settingsSubtitle"
 msgstr "App complementaria no oficial para Hevy (Amazfit GTR 3)"
 
 msgid "statusConfigured"
-msgstr "✓ Credenciales configuradas"
+msgstr "✓ Hevy API Key configurada"
 
 msgid "statusMissing"
-msgstr "⚠ Faltan credenciales de Hevy"
+msgstr "⚠ Falta introducir tu Hevy API Key"
 
 msgid "phoneQueueLabel"
 msgstr "Entrenos en cola del móvil:"
@@ -16,38 +16,23 @@ msgstr "Entrenos en cola del móvil:"
 msgid "clearQueueBtn"
 msgstr "Vaciar cola"
 
-msgid "sectionMode"
-msgstr "Modo de conexión con Hevy"
+msgid "sectionApiKey"
+msgstr "API Oficial de Hevy v1"
 
-msgid "modeV1"
-msgstr "API Oficial v1 (Key)"
-
-msgid "modeWeb"
-msgstr "Web API Personal"
-
-msgid "modeV1Hint"
-msgstr "Recomendado y compatible con Zepp App Store. Requiere API Key de Hevy Pro (hevy.com/settings?developer)."
-
-msgid "modeWebHint"
-msgstr "Uso personal (cuenta gratuita). Introduce tus tokens o pega un objeto JSON con access_token y refresh_token en cualquiera de los campos."
+msgid "apiKeyHint"
+msgstr "Obtén tu API Key en hevy.com/settings?developer (requiere Hevy Pro)."
 
 msgid "apiKeyLabel"
-msgstr "Toca para introducir Hevy API Key"
-
-msgid "accessTokenLabel"
-msgstr "Toca para Access Token (o pegar JSON)"
-
-msgid "refreshTokenLabel"
-msgstr "Toca para Refresh Token"
+msgstr "Toca para introducir tu Hevy API Key"
 
 msgid "savedPrefix"
-msgstr "Guardado:"
+msgstr "Guardada:"
 
 msgid "notSet"
 msgstr "Sin configurar"
 
 msgid "clearAuthBtn"
-msgstr "Borrar credenciales"
+msgstr "Borrar API Key"
 
 msgid "sectionPrefs"
 msgstr "Preferencias de entrenamiento"
@@ -59,4 +44,4 @@ msgid "defaultRestLabel"
 msgstr "Descanso por defecto"
 
 msgid "privacyNotice"
-msgstr "Privacidad: Tu API Key / tokens se guardan exclusivamente en tu móvil (settingsStorage) y viajan directamente desde la app Zepp a api.hevyapp.com sin servidores intermedios."
+msgstr "Privacidad: Tu API Key de Hevy se guarda exclusivamente en tu móvil (settingsStorage) y viaja directamente desde la app Zepp a api.hevyapp.com sin servidores intermedios."

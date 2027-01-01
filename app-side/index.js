@@ -41,24 +41,13 @@ function enqueueSideUpload(payload) {
   return list.length
 }
 
-function buildAdapterContext(prefs) {
-  return {
-    defaultRest: prefs.defaultRest,
-    saveTokens({ accessToken, refreshToken, expiresAt }) {
-      if (accessToken) setSetting(SETTINGS_KEYS.WEB_ACCESS_TOKEN, accessToken)
-      if (refreshToken) setSetting(SETTINGS_KEYS.WEB_REFRESH_TOKEN, refreshToken)
-      if (expiresAt) setSetting(SETTINGS_KEYS.WEB_EXPIRES_AT, expiresAt)
-    }
-  }
-}
-
-async function drainSideQueue(adapter, auth, adapterCtx) {
+async function drainSideQueue(adapter, auth) {
   const list = readSideQueue()
   if (list.length === 0) return
   const remaining = []
   for (let i = 0; i < list.length; i++) {
     try {
-      await adapter.uploadWorkout(list[i], auth, adapterCtx)
+      await adapter.uploadWorkout(list[i], auth)
     } catch (_) {
       remaining.push(...list.slice(i))
       break
@@ -78,7 +67,6 @@ async function handleRequest(method, payload) {
   if (method === BLE_METHODS.PING_AUTH) {
     return {
       ok: true,
-      mode: auth.mode,
       configured: isAuthConfigured(auth),
       queuedCount: readSideQueue().length,
       prefs
@@ -89,11 +77,10 @@ async function handleRequest(method, payload) {
     if (!isAuthConfigured(auth)) {
       return { ok: false, error: ERROR_CODES.NO_AUTH, prefs }
     }
-    const adapter = getAdapter(auth.mode)
-    const adapterCtx = buildAdapterContext(prefs)
+    const adapter = getAdapter()
     try {
-      await drainSideQueue(adapter, auth, adapterCtx)
-      const rawRoutines = await adapter.fetchRoutines(auth, adapterCtx)
+      await drainSideQueue(adapter, auth)
+      const rawRoutines = await adapter.fetchRoutines(auth)
       const routines = compactRoutines(rawRoutines, prefs.defaultRest)
       return {
         ok: true,
@@ -118,20 +105,17 @@ async function handleRequest(method, payload) {
     if (!isAuthConfigured(auth)) {
       return { ok: false, error: ERROR_CODES.NO_AUTH }
     }
-    const adapter = getAdapter(auth.mode)
-    const adapterCtx = buildAdapterContext(prefs)
+    const adapter = getAdapter()
     try {
-      const result = await adapter.uploadWorkout(payload, auth, adapterCtx)
-      await drainSideQueue(adapter, auth, adapterCtx)
+      const result = await adapter.uploadWorkout(payload, auth)
+      await drainSideQueue(adapter, auth)
       return {
         ok: true,
         workoutId: (result && result.workoutId) || ''
       }
     } catch (err) {
       const code = err && err.code
-      // Si el adaptador aún no está activo (Fase 3) o las credenciales son inválidas,
-      // dejamos que el reloj conserve el entreno en `pending_uploads.json`.
-      if (code === ERROR_CODES.ADAPTER_PENDING || code === ERROR_CODES.NO_AUTH) {
+      if (code === ERROR_CODES.NO_AUTH) {
         return { ok: false, error: code }
       }
       // Fallo de red / cobertura en gimnasio: encola en el móvil (settingsStorage).

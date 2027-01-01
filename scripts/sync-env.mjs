@@ -46,7 +46,6 @@ const appNameEs = env.ZEPP_APP_NAME_ES || 'LiftSync para Hevy'
 const vendor = env.ZEPP_VENDOR || 'liftsync'
 const defaultLanguage = env.ZEPP_DEFAULT_LANGUAGE || 'en-US'
 
-const defaultApiMode = env.HEVY_DEFAULT_API_MODE === 'web' ? 'web' : 'v1'
 const parsedStep = Number(env.HEVY_DEFAULT_WEIGHT_STEP)
 const defaultWeightStep = [2.5, 1.25, 1, 0.5].includes(parsedStep) ? parsedStep : 2.5
 const parsedRest = Number(env.HEVY_DEFAULT_REST_SECONDS)
@@ -71,13 +70,12 @@ fs.writeFileSync(APP_JSON, JSON.stringify(manifest, null, 2) + '\n', 'utf8')
 // 2. Genera shared/config.js
 const configContent =
   `// Archivo generado automáticamente por scripts/sync-env.mjs desde .env / .env.example.\n` +
-  `// No almacenes API keys ni tokens aquí; las credenciales se configuran en la app Zepp.\n\n` +
+  `// No almacenes API keys aquí; cada usuario introduce la suya en los Ajustes de la app Zepp.\n\n` +
   `export const ENV_CONFIG = {\n` +
   `  appId: ${appId},\n` +
-  `  defaultApiMode: ${JSON.stringify(defaultApiMode)},\n` +
   `  defaultWeightStep: ${defaultWeightStep},\n` +
   `  defaultRestSeconds: ${defaultRestSeconds}\n` +
   `}\n`
 
 fs.writeFileSync(CONFIG_JS, configContent, 'utf8')
-console.log(`[sync-env] Synced appId=${appId}, vendor=${vendor}, mode=${defaultApiMode}`)
+console.log(`[sync-env] Synced appId=${appId}, vendor=${vendor}`)

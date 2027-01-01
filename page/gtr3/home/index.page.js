@@ -20,7 +20,6 @@ import { nowSec, vibrateTap, stopVibrate } from '../../../shared/device'
 
 function formatBleError(code) {
   if (code === ERROR_CODES.NO_AUTH) return gettext('errNoAuth')
-  if (code === ERROR_CODES.ADAPTER_PENDING) return gettext('errAdapterPending')
   return gettext('errNoBle')
 }
 

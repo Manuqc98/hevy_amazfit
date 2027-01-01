@@ -1,13 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  API_MODES,
   SETTINGS_KEYS,
   DEFAULT_PREFS,
   parsePrefs,
   parseAuthConfig,
   isAuthConfigured,
-  tryParseAuthJson,
   compactRoutines,
   validateUploadPayload
 } from '../shared/protocol.js'
@@ -32,38 +30,16 @@ test('parsePrefs aplica valores por defecto y limpia strings JSON', () => {
   )
 })
 
-test('parseAuthConfig e isAuthConfigured soportan modos v1 y web', () => {
+test('parseAuthConfig e isAuthConfigured validan la API Key de Hevy v1', () => {
   const empty = parseAuthConfig(makeGetter({}))
-  assert.equal(empty.mode, API_MODES.V1)
+  assert.equal(empty.apiKey, '')
   assert.equal(isAuthConfigured(empty), false)
 
-  const v1 = parseAuthConfig(makeGetter({
-    [SETTINGS_KEYS.API_MODE]: 'v1',
-    [SETTINGS_KEYS.API_KEY]: '  abc-123  '
+  const configured = parseAuthConfig(makeGetter({
+    [SETTINGS_KEYS.API_KEY]: '  abc-123-uuid  '
   }))
-  assert.equal(v1.apiKey, 'abc-123')
-  assert.equal(isAuthConfigured(v1), true)
-
-  const web = parseAuthConfig(makeGetter({
-    [SETTINGS_KEYS.API_MODE]: 'web',
-    [SETTINGS_KEYS.WEB_REFRESH_TOKEN]: 'ref-tok'
-  }))
-  assert.equal(web.mode, API_MODES.WEB)
-  assert.equal(isAuthConfigured(web), true)
-})
-
-test('tryParseAuthJson detecta objeto JSON con access_token y refresh_token', () => {
-  assert.equal(tryParseAuthJson('normal-token'), null)
-  const parsed = tryParseAuthJson(JSON.stringify({
-    access_token: 'jwt-1',
-    refresh_token: 'ref-2',
-    expires_at: '2027-01-01T00:00:00Z'
-  }))
-  assert.deepEqual(parsed, {
-    accessToken: 'jwt-1',
-    refreshToken: 'ref-2',
-    expiresAt: '2027-01-01T00:00:00Z'
-  })
+  assert.equal(configured.apiKey, 'abc-123-uuid')
+  assert.equal(isAuthConfigured(configured), true)
 })
 
 test('compactRoutines descarta metadatos extra y campos no usados por el tipo', () => {

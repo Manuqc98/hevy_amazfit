@@ -16,10 +16,8 @@ Aplicación nativa de **Zepp OS 1.0** para **Amazfit GTR 3** (`454×454 px` AMOL
   - `weight_duration` (ejercicios isométricos con carga + cuenta atrás con 3 vibraciones al terminar)
 - **Temporizador de descanso inteligente:** anillo circular de progreso, cuenta atrás exacta por reloj del sistema, botones `-15s` / `+15s` / `Saltar`, vista previa de la siguiente serie y patrón de **3 vibraciones intensas** al llegar a `00:00`.
 - **Cola de subida en 2 niveles:** si terminas sin cobertura en el gimnasio, el móvil guarda el entrenamiento en cola; si dejas el móvil en la taquilla (sin BLE), el reloj lo conserva en `pending_uploads.json` y muestra **↑ Reintentar subida** en la pantalla principal.
-- **Dos modos de conexión con Hevy:**
-  - **API Oficial Hevy v1** (`api-key` — recomendado, compatible con Zepp App Store, requiere Hevy Pro).
-  - **Hevy Web API** (uso personal en cuenta gratuita mediante tokens Bearer + autorefresco JWT).
-- **Privacidad por diseño:** ninguna credencial ni API Key se compila en el paquete `.zab`. Cada usuario introduce sus propias claves en los **Ajustes de la app Zepp**, guardadas exclusivamente en su teléfono (`settingsStorage`) y enviadas directamente a `api.hevyapp.com`.
+- **API Oficial de Hevy v1 (`api-key`):** integración directa contra `https://api.hevyapp.com/v1` (requiere Hevy Pro), sin caducidad de tokens y 100% compatible con la **Zepp App Store**.
+- **Privacidad por diseño:** ninguna API Key se compila en el paquete `.zab`. Cada usuario introduce la suya en los **Ajustes de la app Zepp**, guardada exclusivamente en su teléfono (`settingsStorage`) y enviada directamente a `api.hevyapp.com`.
 - **Internacionalización:** Inglés (`en-US`) y Español (`es-ES`).
 
 ---
@@ -66,7 +64,6 @@ Variables disponibles en `.env`:
 | `ZEPP_APP_NAME_ES` | `LiftSync para Hevy` | Nombre visible en español. |
 | `ZEPP_VENDOR` | `liftsync` | Identificador del desarrollador en `app.json`. |
 | `ZEPP_DEFAULT_LANGUAGE` | `en-US` | Idioma por defecto (`en-US` o `es-ES`). |
-| `HEVY_DEFAULT_API_MODE` | `v1` | Modo inicial en Ajustes (`v1` oficial o `web`). |
 | `HEVY_DEFAULT_WEIGHT_STEP` | `2.5` | Incremento de peso por defecto (`2.5`, `1.25`, `1` o `0.5`). |
 | `HEVY_DEFAULT_REST_SECONDS` | `90` | Descanso por defecto en segundos (`0–600`). |
 
@@ -88,7 +85,7 @@ npm test
    ```bash
    npm run preview
    ```
-3. En tu móvil, abre la **app Zepp → Perfil → Ajustes → Modo Desarrollador → Mini Program → Escanear** y escanea el QR de la terminal. La app se instalará directamente en tu GTR 3.
+3. En tu móvil, abre la **app Zepp → Dispositivo (Amazfit GTR 3) → General → Modo de desarrollador → Mini Program → Escanear** y escanea el QR de la terminal. La app se instalará directamente en tu GTR 3.
 
 ### 5. Probar en el Zepp OS Simulator (sin reloj)
 
@@ -112,11 +109,9 @@ El paquete compilado se genera en `dist/*.zab`.
 
 Una vez instalada la app en tu Amazfit GTR 3:
 
-1. Abre la **app Zepp** en el móvil → **Dispositivo (Amazfit GTR 3) → App Store / Mini Programs → LiftSync for Hevy → Ajustes**.
-2. Elige tu modo de conexión:
-   - **API Oficial v1 (recomendado / Hevy Pro):** obtén tu `API Key` en `https://hevy.com/settings?developer` y pégala en el campo **Hevy API Key**.
-   - **Web API Personal (cuenta gratuita):** introduce tu `Access Token` y `Refresh Token` (o pega directamente un objeto JSON `{"access_token":"...","refresh_token":"..."}` en cualquiera de los dos campos).
-3. Ajusta tus preferencias de **incremento de peso (`±kg`)** y **descanso por defecto** (se sincronizan automáticamente con el reloj por Bluetooth).
+1. Obtén tu **Hevy API Key** en [hevy.com/settings?developer](https://hevy.com/settings?developer) *(requiere suscripción Hevy Pro)*.
+2. Abre la **app Zepp** en el móvil → **Dispositivo (Amazfit GTR 3) → App Store / Mini Programs → LiftSync for Hevy → Ajustes**.
+3. Pega tu **Hevy API Key** y ajusta tus preferencias de **incremento de peso (`±kg`)** y **descanso por defecto** (se sincronizan automáticamente con el reloj por Bluetooth).
 4. En el reloj, pulsa **↻ Sincronizar Hevy** en la pantalla principal para descargar tus rutinas.
 
 ---
@@ -146,8 +141,7 @@ hevy_amazfit/
 ├── app-side/
 │   ├── index.js                    # Router BLE en móvil + cola de subida en settingsStorage
 │   └── adapters/
-│       ├── hevy-v1.js              # Adaptador API Oficial Hevy v1
-│       └── hevy-web.js             # Adaptador Hevy Web API con autorefresco JWT
+│       └── hevy-v1.js              # Adaptador API Oficial Hevy v1
 ├── setting/index.js                # Pantalla de Ajustes en la app Zepp (en-US / es-ES)
 ├── test/                           # Tests unitarios (node:test)
 └── docs/ARQUITECTURA_E_IMPLEMENTACION.md

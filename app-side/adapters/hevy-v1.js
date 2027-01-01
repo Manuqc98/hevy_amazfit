@@ -2,7 +2,7 @@
 // Autenticación con header `api-key` configurada por el usuario en Zepp Settings.
 // Diseñado para cumplimiento íntegro de las políticas de la Zepp App Store.
 
-import { API_MODES, ERROR_CODES } from '../../shared/protocol.js'
+import { ERROR_CODES } from '../../shared/protocol.js'
 import {
   requestJson,
   normalizeHevyRoutine,
@@ -34,7 +34,7 @@ function throwForStatus(res, label) {
 
 export function createHevyV1Adapter(httpFetch) {
   return {
-    name: API_MODES.V1,
+    name: 'v1',
 
     async fetchRoutines(auth) {
       const headers = buildHeaders(auth)

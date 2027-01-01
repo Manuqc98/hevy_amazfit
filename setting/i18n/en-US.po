@@ -5,10 +5,10 @@ msgid "settingsSubtitle"
 msgstr "Unofficial companion app for Hevy (Amazfit GTR 3)"
 
 msgid "statusConfigured"
-msgstr "✓ Credentials configured"
+msgstr "✓ Hevy API Key configured"
 
 msgid "statusMissing"
-msgstr "⚠ Hevy credentials missing"
+msgstr "⚠ Hevy API Key required"
 
 msgid "phoneQueueLabel"
 msgstr "Workouts queued on phone:"
@@ -16,29 +16,14 @@ msgstr "Workouts queued on phone:"
 msgid "clearQueueBtn"
 msgstr "Clear queue"
 
-msgid "sectionMode"
-msgstr "Hevy Connection Mode"
+msgid "sectionApiKey"
+msgstr "Hevy Official API v1"
 
-msgid "modeV1"
-msgstr "Official API v1 (Key)"
-
-msgid "modeWeb"
-msgstr "Personal Web API"
-
-msgid "modeV1Hint"
-msgstr "Recommended & Zepp Store compliant. Requires Hevy Pro API Key from hevy.com/settings?developer."
-
-msgid "modeWebHint"
-msgstr "Personal free-tier mode. Enter your Bearer tokens or paste a JSON object with access_token & refresh_token into either box."
+msgid "apiKeyHint"
+msgstr "Generate your personal API Key at hevy.com/settings?developer (requires Hevy Pro)."
 
 msgid "apiKeyLabel"
 msgstr "Tap to set Hevy API Key"
-
-msgid "accessTokenLabel"
-msgstr "Tap to set Access Token (or paste JSON)"
-
-msgid "refreshTokenLabel"
-msgstr "Tap to set Refresh Token"
 
 msgid "savedPrefix"
 msgstr "Saved:"
@@ -47,7 +32,7 @@ msgid "notSet"
 msgstr "Not set"
 
 msgid "clearAuthBtn"
-msgstr "Clear credentials"
+msgstr "Clear API Key"
 
 msgid "sectionPrefs"
 msgstr "Workout Preferences"
@@ -59,4 +44,4 @@ msgid "defaultRestLabel"
 msgstr "Default rest timer"
 
 msgid "privacyNotice"
-msgstr "Privacy: Your API key / tokens are stored exclusively on your phone (settingsStorage) and sent directly from the Zepp app to api.hevyapp.com with no intermediate servers."
+msgstr "Privacy: Your Hevy API Key is stored exclusively on your phone (settingsStorage) and sent directly from the Zepp app to api.hevyapp.com with no intermediate servers."

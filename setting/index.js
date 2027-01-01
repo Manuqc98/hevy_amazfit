@@ -1,11 +1,9 @@
 import { gettext } from 'i18n'
 import {
-  API_MODES,
   SETTINGS_KEYS,
   parsePrefs,
   parseAuthConfig,
-  isAuthConfigured,
-  tryParseAuthJson
+  isAuthConfigured
 } from '../shared/protocol'
 
 function maskSecret(val) {
@@ -38,50 +36,6 @@ function pillButton({ label, active, onClick }) {
   })
 }
 
-function secretField({ actionLabel, currentValue, onSave }) {
-  return View(
-    {
-      style: {
-        marginTop: '10px',
-        padding: '10px 12px',
-        borderRadius: '8px',
-        backgroundColor: '#f9fafb',
-        border: '1px solid #e5e7eb'
-      }
-    },
-    [
-      Text(
-        {
-          paragraph: true,
-          style: { fontSize: '12px', color: '#6b7280', marginBottom: '6px' }
-        },
-        `${gettext('savedPrefix')} ${maskSecret(currentValue)}`
-      ),
-      View(
-        {
-          style: {
-            fontSize: '13px',
-            lineHeight: '34px',
-            borderRadius: '8px',
-            background: '#2e7d32',
-            color: '#ffffff',
-            textAlign: 'center',
-            padding: '0 12px'
-          }
-        },
-        [
-          TextInput({
-            label: actionLabel,
-            value: currentValue,
-            maxLength: 4096,
-            onChange: (val) => onSave(String(val || '').trim())
-          })
-        ]
-      )
-    ]
-  )
-}
-
 AppSettingsPage({
   build(props) {
     const storage = props.settingsStorage
@@ -97,17 +51,6 @@ AppSettingsPage({
       const q = JSON.parse(get(SETTINGS_KEYS.SIDE_UPLOAD_QUEUE) || '[]')
       queueCount = Array.isArray(q) ? q.length : 0
     } catch (_) {}
-
-    const saveWebToken = (fieldKey, rawVal) => {
-      const parsedJson = tryParseAuthJson(rawVal)
-      if (parsedJson) {
-        if (parsedJson.accessToken) set(SETTINGS_KEYS.WEB_ACCESS_TOKEN, parsedJson.accessToken)
-        if (parsedJson.refreshToken) set(SETTINGS_KEYS.WEB_REFRESH_TOKEN, parsedJson.refreshToken)
-        if (parsedJson.expiresAt) set(SETTINGS_KEYS.WEB_EXPIRES_AT, parsedJson.expiresAt)
-        return
-      }
-      set(fieldKey, rawVal)
-    }
 
     return View(
       {
@@ -180,60 +123,60 @@ AppSettingsPage({
             )
         ]),
 
-        // Modo de conexión + credenciales Hevy
+        // Hevy Official API Key v1
         View({ style: CARD_STYLE }, [
           Text(
             { bold: true, paragraph: true, style: { fontSize: '15px', color: '#111827' } },
-            gettext('sectionMode')
-          ),
-          View(
-            {
-              style: {
-                display: 'flex',
-                flexDirection: 'row',
-                marginTop: '10px'
-              }
-            },
-            [
-              pillButton({
-                label: gettext('modeV1'),
-                active: auth.mode === API_MODES.V1,
-                onClick: () => set(SETTINGS_KEYS.API_MODE, API_MODES.V1)
-              }),
-              pillButton({
-                label: gettext('modeWeb'),
-                active: auth.mode === API_MODES.WEB,
-                onClick: () => set(SETTINGS_KEYS.API_MODE, API_MODES.WEB)
-              })
-            ]
+            gettext('sectionApiKey')
           ),
           Text(
             {
               paragraph: true,
-              style: { fontSize: '12px', color: '#6b7280', marginTop: '10px' }
+              style: { fontSize: '12px', color: '#6b7280', marginTop: '6px' }
             },
-            auth.mode === API_MODES.V1 ? gettext('modeV1Hint') : gettext('modeWebHint')
+            gettext('apiKeyHint')
           ),
-
-          auth.mode === API_MODES.V1
-            ? secretField({
-                actionLabel: gettext('apiKeyLabel'),
-                currentValue: auth.apiKey,
-                onSave: (val) => set(SETTINGS_KEYS.API_KEY, val)
-              })
-            : View({}, [
-                secretField({
-                  actionLabel: gettext('accessTokenLabel'),
-                  currentValue: auth.accessToken,
-                  onSave: (val) => saveWebToken(SETTINGS_KEYS.WEB_ACCESS_TOKEN, val)
-                }),
-                secretField({
-                  actionLabel: gettext('refreshTokenLabel'),
-                  currentValue: auth.refreshToken,
-                  onSave: (val) => saveWebToken(SETTINGS_KEYS.WEB_REFRESH_TOKEN, val)
-                })
-              ]),
-
+          View(
+            {
+              style: {
+                marginTop: '10px',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                backgroundColor: '#f9fafb',
+                border: '1px solid #e5e7eb'
+              }
+            },
+            [
+              Text(
+                {
+                  paragraph: true,
+                  style: { fontSize: '12px', color: '#6b7280', marginBottom: '6px' }
+                },
+                `${gettext('savedPrefix')} ${maskSecret(auth.apiKey)}`
+              ),
+              View(
+                {
+                  style: {
+                    fontSize: '13px',
+                    lineHeight: '34px',
+                    borderRadius: '8px',
+                    background: '#2e7d32',
+                    color: '#ffffff',
+                    textAlign: 'center',
+                    padding: '0 12px'
+                  }
+                },
+                [
+                  TextInput({
+                    label: gettext('apiKeyLabel'),
+                    value: auth.apiKey,
+                    maxLength: 256,
+                    onChange: (val) => set(SETTINGS_KEYS.API_KEY, String(val || '').trim())
+                  })
+                ]
+              )
+            ]
+          ),
           configured &&
             View({ style: { marginTop: '12px' } }, [
               Button({
@@ -245,12 +188,7 @@ AppSettingsPage({
                   background: '#fee2e2',
                   color: '#991b1b'
                 },
-                onClick: () => {
-                  set(SETTINGS_KEYS.API_KEY, '')
-                  set(SETTINGS_KEYS.WEB_ACCESS_TOKEN, '')
-                  set(SETTINGS_KEYS.WEB_REFRESH_TOKEN, '')
-                  set(SETTINGS_KEYS.WEB_EXPIRES_AT, '')
-                }
+                onClick: () => set(SETTINGS_KEYS.API_KEY, '')
               })
             ])
         ]),
@@ -304,7 +242,7 @@ AppSettingsPage({
           ])
         ]),
 
-        // Aviso de privacidad explícito (requisito Zepp App Store §8.5)
+        // Aviso de privacidad explícito (requisito Zepp App Store)
         View({ style: { marginTop: '14px', padding: '4px 6px' } }, [
           Text(
             { paragraph: true, style: { fontSize: '11px', color: '#6b7280' } },
