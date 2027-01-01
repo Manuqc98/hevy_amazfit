@@ -1,22 +1,28 @@
-// Utilidades de UI comunes para pantalla redonda 454x454 (GTR 3).
-// Fondo negro AMOLED, contenido centrado dentro del área segura circular.
+// Utilidades de UI con estética Hevy Dark AMOLED para pantalla redonda 454x454 (GTR 3).
+// Paleta: negro puro #000000, Azul Hevy #1780EA, superficies #1C1C1E, bordes #3A3A3C,
+// badge calentamiento #F5A623 y pulso #FF453A.
 
 export const COLOR = {
   BG: 0x000000,
+  SURFACE: 0x1c1c1e,
+  SURFACE_PRESS: 0x2c2c2e,
+  BOX_BG: 0x121214,
+  BORDER: 0x3a3a3c,
   TEXT: 0xffffff,
-  MUTED: 0x9e9e9e,
-  PRIMARY: 0x2e7d32,
-  PRIMARY_PRESS: 0x1b5e20,
-  SECONDARY: 0x2c2c2c,
-  SECONDARY_PRESS: 0x1c1c1c,
-  ACCENT: 0xf9a825,
-  ACCENT_PRESS: 0xc17900,
-  DANGER: 0xb71c1c,
-  DANGER_PRESS: 0x7f0000,
-  TIMER: 0x00695c,
-  TIMER_PRESS: 0x004d40,
-  WARMUP: 0xffb74d,
-  TRACK: 0x222222
+  MUTED: 0x8e8e93,
+  PRIMARY: 0x1780ea, // Hevy Blue
+  PRIMARY_PRESS: 0x0f5eb3,
+  SECONDARY: 0x1c1c1e,
+  SECONDARY_PRESS: 0x2c2c2e,
+  ACCENT: 0xf5a623, // Hevy Warmup Amber
+  ACCENT_PRESS: 0xc27d0e,
+  DANGER: 0x991b1b,
+  DANGER_PRESS: 0x7f1d1d,
+  TIMER: 0x14385c, // Deep Hevy Blue for active duration box
+  TIMER_PRESS: 0x0e2842,
+  WARMUP: 0xf5a623,
+  HEART: 0xff453a,
+  TRACK: 0x1c1c1e
 }
 
 export const PAGES = {
@@ -98,58 +104,95 @@ export function confirmButton({ confirmText, onConfirm, ...opts }) {
 }
 
 /**
- * Fila "[ - ]  valor  [ + ]" segura dentro del bisel circular (x = 44..410).
- * Si se pasa `onValueClick`, el valor central es un botón pulsable (crono isométrico).
- * Devuelve el widget con `.setLabel(str)` unificado para TEXT y BUTTON.
+ * Tarjeta vertical estilo Hevy Watch:
+ *   Etiqueta ("Kg" / "Reps" / "Seg")
+ *   [ + ]
+ *   ┌───────────┐
+ *   │   66.5    │  (si se pasa `onValueClick`, es botón pulsable para crono isométrico)
+ *   └───────────┘
+ *   [ - ]
  */
-export function stepperRow({ y, h = px(68), value, onStep, onValueClick }) {
-  const bw = px(84)
-  const side = px(44)
-  const gap = px(8)
-  const centerX = side + bw + gap
-  const centerW = DEVICE_WIDTH - 2 * centerX
+export function hevyColumnStepper({ x, y, w, label, value, valueSize = px(42), onStep, onValueClick }) {
+  text({
+    x,
+    y,
+    w,
+    h: px(26),
+    text: label,
+    color: COLOR.MUTED,
+    text_size: px(21)
+  })
+
+  const stepH = px(38)
+  const boxY = y + px(28) + stepH + px(4)
+  const boxH = px(66)
+  const minusY = boxY + boxH + px(4)
 
   button({
-    x: side,
-    y,
-    w: bw,
-    h,
-    text: '-',
-    text_size: px(42),
-    click_func: () => onStep(-1, false),
-    longpress_func: () => onStep(-1, true)
-  })
-  button({
-    x: DEVICE_WIDTH - side - bw,
-    y,
-    w: bw,
-    h,
+    x,
+    y: y + px(28),
+    w,
+    h: stepH,
+    radius: px(14),
     text: '+',
-    text_size: px(42),
+    text_size: px(32),
     click_func: () => onStep(1, false),
     longpress_func: () => onStep(1, true)
   })
 
+  let valueWidget = null
   if (onValueClick) {
-    return button({
-      x: centerX,
-      y,
-      w: centerW,
-      h,
+    valueWidget = button({
+      x,
+      y: boxY,
+      w,
+      h: boxH,
+      radius: px(16),
       variant: 'timer',
       text: value,
-      text_size: px(30),
+      text_size: px(28),
       click_func: onValueClick
     })
+  } else {
+    hmUI.createWidget(hmUI.widget.FILL_RECT, {
+      x,
+      y: boxY,
+      w,
+      h: boxH,
+      radius: px(16),
+      color: COLOR.BOX_BG
+    })
+    hmUI.createWidget(hmUI.widget.STROKE_RECT, {
+      x,
+      y: boxY,
+      w,
+      h: boxH,
+      radius: px(16),
+      line_width: px(2),
+      color: COLOR.BORDER
+    })
+    valueWidget = text({
+      x,
+      y: boxY,
+      w,
+      h: boxH,
+      text: value,
+      text_size: valueSize
+    })
+    valueWidget.setLabel = (newText) => valueWidget.setProperty(hmUI.prop.TEXT, newText)
   }
-  const label = text({
-    x: centerX,
-    w: centerW,
-    y,
-    h,
-    text: value,
-    text_size: px(34)
+
+  button({
+    x,
+    y: minusY,
+    w,
+    h: stepH,
+    radius: px(14),
+    text: '-',
+    text_size: px(34),
+    click_func: () => onStep(-1, false),
+    longpress_func: () => onStep(-1, true)
   })
-  label.setLabel = (newText) => label.setProperty(hmUI.prop.TEXT, newText)
-  return label
+
+  return valueWidget
 }

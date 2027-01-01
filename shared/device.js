@@ -97,3 +97,30 @@ export function releaseScreen() {
     hmApp.setScreenKeep(false)
   }
 }
+
+/**
+ * Suscribe a lecturas de frecuencia cardíaca del sensor óptico del GTR 3.
+ * Devuelve una función `stop()` para limpiar el listener al destruir la página.
+ */
+export function watchHeartRate(onBpm) {
+  try {
+    if (typeof hmSensor === 'undefined' || !hmSensor.id || hmSensor.id.HEART == null) {
+      return () => {}
+    }
+    const heart = hmSensor.createSensor(hmSensor.id.HEART)
+    const emit = () => {
+      const bpm = heart.current || heart.last || 0
+      if (bpm > 0) onBpm(bpm)
+    }
+    emit()
+    const onChange = () => emit()
+    heart.addEventListener(hmSensor.event.LAST, onChange)
+    return () => {
+      try {
+        heart.removeEventListener(hmSensor.event.LAST, onChange)
+      } catch (_) {}
+    }
+  } catch (_) {
+    return () => {}
+  }
+}

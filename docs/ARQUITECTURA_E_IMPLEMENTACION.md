@@ -231,6 +231,13 @@ Principios de diseño para entrenar sudando entre series:
 2. Hacer un entreno real de prueba (verificando batería, legibilidad en gimnasio, vibración de descanso y aparición inmediata del entreno en Hevy).
 3. Empaquetar `.zab` (`npm run build`) y publicar en **Zepp Open Platform**.
 
+### Fase 6 (Futuro — Zepp App Store) — Login OAuth directo con Hevy
+* **Objetivo:** eliminar la copia manual de la `api-key` para usuarios finales cuando la app esté pulida y lista para publicación pública en la Zepp App Store.
+* **Plan técnico:**
+  1. Solicitar acceso de **Partner / OAuth 2.0** al equipo de Hevy (`hello@hevyapp.com`).
+  2. Sustituir el campo manual de `api-key` en `setting/index.js` por el componente nativo **`Auth`** de Zepp Settings (flujo OAuth 2.0 con redirección oficial de Hevy) para que el usuario inicie sesión en 1 toque y active la conexión automáticamente.
+  3. Registrar `appId` definitivo en `console.zepp.com`, generar capturas `454×454` y enviar a revisión.
+
 ---
 
 ## 8. Publicación en Tiendas: Zepp App Store (Objetivo Principal)
@@ -239,7 +246,7 @@ Principios de diseño para entrenar sudando entre series:
   * La tienda oficial es la **Zepp App Store** ([Zepp Open Platform](https://console.zepp.com/)).
   * Enfocamos la app desde el día 1 para cumplir sus requisitos de aprobación y escalar a otros modelos Amazfit (GTR 3, GTR 3 Pro, GTR 4, Balance, T-Rex, etc.).
 * **Checklist obligatorio para aprobación en Zepp App Store:**
-  1. **API Oficial de Hevy v1 (`https://api.hevyapp.com/v1`):** autenticación mediante `api-key` introducida por cada usuario en la pantalla `Settings` de la app Zepp (cero credenciales hardcodeadas y sin endpoints privados no oficiales en el build de tienda).
+  1. **API Oficial de Hevy v1 (`https://api.hevyapp.com/v1`):** autenticación mediante `api-key` (y en Fase 6 mediante OAuth 2.0 oficial como Partner de Hevy), cero credenciales hardcodeadas y sin endpoints privados no oficiales.
   2. **Nombre y marca (evitar rechazo por *trademark*):** usar un nombre tipo **"GymLog for Hevy"** / **"LiftSync for Hevy"** indicando explícitamente *"Unofficial companion app for Hevy"* en la ficha de la tienda.
   3. **Internacionalización (`i18n`):** textos en **Inglés (`en-US`)** y **Español (`es-ES`)** en `app.json` y páginas.
   4. **Assets de tienda:** icono `100×100 px` PNG (sin esquinas recortadas manualmente), capturas reales del simulador `454×454 px` y `appId` oficial registrado en `console.zepp.com`.

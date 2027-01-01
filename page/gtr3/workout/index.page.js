@@ -1,5 +1,5 @@
 import { gettext } from 'i18n'
-import { COLOR, PAGES, text, button, confirmButton, stepperRow } from '../../../shared/ui'
+import { COLOR, PAGES, text, button, confirmButton, hevyColumnStepper } from '../../../shared/ui'
 import { loadActive, saveActive, clearActive, loadPrefs } from '../../../shared/storage'
 import {
   usesWeight,
@@ -22,7 +22,8 @@ import {
   vibrateAlert,
   stopVibrate,
   keepScreenOn,
-  releaseScreen
+  releaseScreen,
+  watchHeartRate
 } from '../../../shared/device'
 
 const REPS_STEP = 1
@@ -37,7 +38,8 @@ Page({
     isoRunning: false,
     isoStartedAt: 0,
     isoElapsedBase: 0,
-    isoDone: false
+    isoDone: false,
+    stopHeart: null
   },
 
   stopIsoTimer() {
@@ -69,67 +71,87 @@ Page({
     const ex = currentExercise(w)
     const set = currentSet(w)
     const prog = progress(w)
-
-    // --- Zona superior: progreso + badge CALENT. + nombre ejercicio ---
     const isWarmup = set.t === 'w'
-    const headerStr =
-      `${gettext('exerciseShort')} ${prog.exIndex}/${prog.exCount} · ` +
-      `${gettext('setShort')} ${prog.setIndex}/${prog.setCount}` +
-      (isWarmup ? ` · ${gettext('warmupBadge')}` : '')
 
+    // --- Zona superior estilo Hevy Watch: Nombre ejercicio + Set X/Y + Pulso en vivo ---
     text({
-      x: px(92),
-      w: px(270),
-      y: px(26),
-      h: px(32),
-      text: headerStr,
-      color: isWarmup ? COLOR.WARMUP : COLOR.MUTED,
-      text_size: px(21)
-    })
-
-    text({
-      x: px(64),
-      w: px(326),
-      y: px(58),
-      h: px(66),
+      x: px(74),
+      w: px(306),
+      y: px(28),
+      h: px(42),
       text: ex.name,
-      text_size: px(26),
-      text_style: hmUI.text_style.WRAP
+      text_size: px(28)
     })
 
-    // --- Zona central: controles adaptados a los 4 tipos de ejercicio ---
+    const setBadge = isWarmup
+      ? `W · ${prog.setIndex}/${prog.setCount}`
+      : `${gettext('setShort')} ${prog.setIndex}/${prog.setCount}`
+
+    text({
+      x: px(86),
+      w: px(160),
+      y: px(72),
+      h: px(28),
+      text: setBadge,
+      color: isWarmup ? COLOR.WARMUP : COLOR.MUTED,
+      text_size: px(22),
+      align_h: hmUI.align.RIGHT
+    })
+
+    const hrWidget = text({
+      x: px(254),
+      w: px(114),
+      y: px(72),
+      h: px(28),
+      text: '♥ --',
+      color: COLOR.HEART,
+      text_size: px(22),
+      align_h: hmUI.align.LEFT
+    })
+    this.state.stopHeart = watchHeartRate((bpm) => {
+      hrWidget.setProperty(hmUI.prop.TEXT, `♥ ${bpm}`)
+    })
+
+    // --- Zona central: tarjetas lado a lado estilo Hevy (Kg | Reps / Seg) ---
     const hasKg = usesWeight(ex.type)
     const hasReps = usesReps(ex.type)
     const hasDur = usesDuration(ex.type)
-    const twoRows = hasKg && (hasReps || hasDur)
+    const twoCols = hasKg && (hasReps || hasDur)
+
+    const colY = px(106)
+    const colW = twoCols ? px(172) : px(224)
+    const leftX = twoCols ? px(46) : px(115)
+    const rightX = twoCols ? px(236) : px(115)
 
     if (hasKg) {
       const prefs = loadPrefs()
       const kgStep = prefs.weightStep || 2.5
       const kgLongStep = kgStep <= 1 ? 0.5 : 1
-      const kgLabel = () => `${fmtKg(set.kg)} ${gettext('unitKg')}`
-      const kgWidget = stepperRow({
-        y: twoRows ? px(132) : px(170),
-        h: twoRows ? px(68) : px(74),
-        value: kgLabel(),
+      const kgWidget = hevyColumnStepper({
+        x: leftX,
+        y: colY,
+        w: colW,
+        label: gettext('unitKg').toUpperCase(),
+        value: fmtKg(set.kg),
         onStep: (sign, isLong) => {
           adjust(w, 'kg', sign * (isLong ? kgLongStep : kgStep))
           saveActive(w)
-          kgWidget.setProperty(hmUI.prop.TEXT, kgLabel())
+          kgWidget.setLabel(fmtKg(set.kg))
         }
       })
     }
 
     if (hasReps) {
-      const repsLabel = () => `${set.r} ${gettext('unitReps')}`
-      const repsWidget = stepperRow({
-        y: twoRows ? px(210) : px(170),
-        h: twoRows ? px(68) : px(74),
-        value: repsLabel(),
+      const repsWidget = hevyColumnStepper({
+        x: rightX,
+        y: colY,
+        w: colW,
+        label: gettext('unitReps').toUpperCase(),
+        value: String(set.r),
         onStep: (sign, isLong) => {
           adjust(w, 'r', sign * (isLong ? REPS_LONG_STEP : REPS_STEP))
           saveActive(w)
-          repsWidget.setProperty(hmUI.prop.TEXT, repsLabel())
+          repsWidget.setLabel(String(set.r))
         }
       })
     }
@@ -140,7 +162,7 @@ Page({
         const elapsed = this.currentIsoElapsed()
         const rem = Math.max(0, set.s - elapsed)
         if (this.state.isoRunning) return `⏸ ${fmtClock(rem)}`
-        if (elapsed > 0) return `▶ ${fmtClock(rem)} (${elapsed}s)`
+        if (elapsed > 0) return `▶ ${fmtClock(rem)}`
         return `▶ ${fmtClock(set.s)}`
       }
 
@@ -177,9 +199,11 @@ Page({
         }, {})
       }
 
-      durWidget = stepperRow({
-        y: twoRows ? px(210) : px(170),
-        h: twoRows ? px(68) : px(74),
+      durWidget = hevyColumnStepper({
+        x: rightX,
+        y: colY,
+        w: colW,
+        label: 'TIME',
         value: durLabel(),
         onValueClick: toggleIso,
         onStep: (sign, isLong) => {
@@ -193,14 +217,42 @@ Page({
       })
     }
 
-    // --- Zona inferior: COMPLETAR SERIE + navegación entre ejercicios ---
+    // Progreso de ejercicio discreto sobre la barra de acciones
+    text({
+      y: px(284),
+      h: px(26),
+      text: `${gettext('exerciseShort')} ${prog.exIndex}/${prog.exCount}`,
+      color: COLOR.MUTED,
+      text_size: px(20)
+    })
+
+    // --- Barra inferior icónica Hevy: [ < ]  [  ✓  ]  [ > ] ---
+    const barY = px(316)
+    const barH = px(70)
+
     button({
-      y: px(292),
-      w: px(304),
-      h: px(68),
+      x: px(84),
+      y: barY,
+      w: px(70),
+      h: barH,
+      text: '‹',
+      text_size: px(42),
+      click_func: () => {
+        this.stopIsoTimer()
+        moveExercise(w, -1)
+        saveActive(w)
+        hmApp.reloadPage({ url: PAGES.WORKOUT })
+      }
+    })
+
+    button({
+      x: px(164),
+      y: barY,
+      w: px(126),
+      h: barH,
       variant: 'primary',
-      text: gettext('completeSet'),
-      text_size: px(28),
+      text: '✓',
+      text_size: px(40),
       click_func: () => {
         const elapsed = hasDur ? this.currentIsoElapsed() : 0
         const stoppedEarly = hasDur && (this.state.isoRunning || (elapsed > 0 && !this.state.isoDone))
@@ -220,34 +272,30 @@ Page({
       }
     })
 
-    const navY = px(368)
-    const navH = px(48)
-    const navW = px(78)
-
     button({
-      x: px(102),
-      y: navY,
-      w: navW,
-      h: navH,
-      text: gettext('prevEx'),
-      text_size: px(22),
+      x: px(300),
+      y: barY,
+      w: px(70),
+      h: barH,
+      text: '›',
+      text_size: px(42),
       click_func: () => {
         this.stopIsoTimer()
-        moveExercise(w, -1)
+        moveExercise(w, 1)
         saveActive(w)
         hmApp.reloadPage({ url: PAGES.WORKOUT })
       }
     })
 
+    // Botón discreto para finalizar antes de completar todas las series
     confirmButton({
-      x: px(188),
-      y: navY,
-      w: navW,
-      h: navH,
+      y: px(394),
+      w: px(136),
+      h: px(40),
       variant: 'danger',
       text: gettext('finishShort'),
       confirmText: gettext('confirmFinish'),
-      text_size: px(22),
+      text_size: px(20),
       onConfirm: () => {
         this.stopIsoTimer()
         if (summarize(w, nowSec()).setsDone > 0) {
@@ -258,25 +306,14 @@ Page({
         }
       }
     })
-
-    button({
-      x: px(274),
-      y: navY,
-      w: navW,
-      h: navH,
-      text: gettext('nextEx'),
-      text_size: px(22),
-      click_func: () => {
-        this.stopIsoTimer()
-        moveExercise(w, 1)
-        saveActive(w)
-        hmApp.reloadPage({ url: PAGES.WORKOUT })
-      }
-    })
   },
 
   onDestroy() {
     this.stopIsoTimer()
+    if (this.state.stopHeart) {
+      this.state.stopHeart()
+      this.state.stopHeart = null
+    }
     stopVibrate()
     releaseScreen()
   }

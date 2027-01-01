@@ -29,7 +29,7 @@ function pillButton({ label, active, onClick }) {
       padding: '8px 10px',
       fontSize: '13px',
       borderRadius: '20px',
-      background: active ? '#2e7d32' : '#f3f4f6',
+      background: active ? '#1780ea' : '#f3f4f6',
       color: active ? '#ffffff' : '#1f2937'
     },
     onClick
@@ -76,7 +76,7 @@ AppSettingsPage({
                 marginTop: '10px',
                 padding: '8px 12px',
                 borderRadius: '8px',
-                backgroundColor: configured ? '#ecfdf5' : '#fffbeb'
+                backgroundColor: configured ? '#eff6ff' : '#fffbeb'
               }
             },
             [
@@ -85,7 +85,7 @@ AppSettingsPage({
                   bold: true,
                   style: {
                     fontSize: '13px',
-                    color: configured ? '#065f46' : '#92400e'
+                    color: configured ? '#1d4ed8' : '#92400e'
                   }
                 },
                 configured ? gettext('statusConfigured') : gettext('statusMissing')
@@ -160,7 +160,7 @@ AppSettingsPage({
                     fontSize: '13px',
                     lineHeight: '34px',
                     borderRadius: '8px',
-                    background: '#2e7d32',
+                    background: '#1780ea',
                     color: '#ffffff',
                     textAlign: 'center',
                     padding: '0 12px'

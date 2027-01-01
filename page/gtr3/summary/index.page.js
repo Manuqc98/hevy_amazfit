@@ -49,20 +49,38 @@ Page({
       text_size: px(22)
     })
 
+    hmUI.createWidget(hmUI.widget.FILL_RECT, {
+      x: px(44),
+      y: px(116),
+      w: px(366),
+      h: px(138),
+      radius: px(18),
+      color: COLOR.SURFACE
+    })
+    hmUI.createWidget(hmUI.widget.STROKE_RECT, {
+      x: px(44),
+      y: px(116),
+      w: px(366),
+      h: px(138),
+      radius: px(18),
+      line_width: px(2),
+      color: COLOR.BORDER
+    })
+
     const statRow = (y, label, value) => {
       text({
-        x: px(56),
-        w: px(160),
+        x: px(64),
+        w: px(150),
         y,
         h: px(40),
         text: label,
         color: COLOR.MUTED,
-        text_size: px(24),
+        text_size: px(23),
         align_h: hmUI.align.LEFT
       })
       text({
-        x: px(218),
-        w: px(180),
+        x: px(214),
+        w: px(176),
         y,
         h: px(40),
         text: value,
@@ -71,9 +89,9 @@ Page({
       })
     }
 
-    statRow(px(122), gettext('statDuration'), `${stats.durationMin} ${gettext('unitMin')}`)
+    statRow(px(124), gettext('statDuration'), `${stats.durationMin} ${gettext('unitMin')}`)
     statRow(px(166), gettext('statSets'), `${stats.setsDone}`)
-    statRow(px(210), gettext('statVolume'), `${fmtKg(stats.volumeKg)} ${gettext('unitKg')}`)
+    statRow(px(208), gettext('statVolume'), `${fmtKg(stats.volumeKg)} ${gettext('unitKg')}`)
 
     const statusText = text({
       y: px(254),
