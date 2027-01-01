@@ -5,13 +5,13 @@ msgid "resumeWorkout"
 msgstr "▶ Resume workout"
 
 msgid "discardWorkout"
-msgstr "✕ Discard active"
+msgstr "Discard active"
 
 msgid "confirmDiscard"
 msgstr "Tap again: Discard?"
 
 msgid "retryUploads"
-msgstr "↑ Retry upload"
+msgstr "Retry upload"
 
 msgid "routinesHeader"
 msgstr "Routines"
@@ -20,7 +20,7 @@ msgid "exercisesShort"
 msgstr "ex"
 
 msgid "syncHevy"
-msgstr "↻ Sync Hevy"
+msgstr "Sync Hevy"
 
 msgid "syncing"
 msgstr "Syncing via BLE..."

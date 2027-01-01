@@ -5,13 +5,13 @@ msgid "resumeWorkout"
 msgstr "▶ Reanudar entreno"
 
 msgid "discardWorkout"
-msgstr "✕ Descartar activo"
+msgstr "Descartar activo"
 
 msgid "confirmDiscard"
 msgstr "¿Seguro? Descartar"
 
 msgid "retryUploads"
-msgstr "↑ Reintentar subida"
+msgstr "Reintentar subida"
 
 msgid "routinesHeader"
 msgstr "Rutinas"
@@ -20,7 +20,7 @@ msgid "exercisesShort"
 msgstr "ej"
 
 msgid "syncHevy"
-msgstr "↻ Sincronizar Hevy"
+msgstr "Sincronizar Hevy"
 
 msgid "syncing"
 msgstr "Sincronizando BLE..."

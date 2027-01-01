@@ -177,3 +177,64 @@ export function fmtClock(totalSeconds) {
   const s = t % 60
   return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`
 }
+
+const WEEKDAY_PATTERNS = [
+  [0, /\b(domingo|dom|sunday|sun)\b/],
+  [1, /\b(lunes|lun|monday|mon)\b/],
+  [2, /\b(martes|mar|tuesday|tue|tues)\b/],
+  [3, /\b(miercoles|mie|wednesday|wed)\b/],
+  [4, /\b(jueves|jue|thursday|thu|thur|thurs)\b/],
+  [5, /\b(viernes|vie|friday|fri)\b/],
+  [6, /\b(sabado|sab|saturday|sat)\b/]
+]
+
+function normalizeAsciiLower(str) {
+  return String(str || '')
+    .toLowerCase()
+    .replace(/[áàä]/g, 'a')
+    .replace(/[éèë]/g, 'e')
+    .replace(/[íìï]/g, 'i')
+    .replace(/[óòö]/g, 'o')
+    .replace(/[úùü]/g, 'u')
+}
+
+/** Detecta el día de la semana (0=Dom..6=Sáb) en el título de la rutina, o null si no aparece. */
+export function extractRoutineWeekday(title) {
+  const norm = normalizeAsciiLower(title)
+  for (let i = 0; i < WEEKDAY_PATTERNS.length; i++) {
+    if (WEEKDAY_PATTERNS[i][1].test(norm)) return WEEKDAY_PATTERNS[i][0]
+  }
+  return null
+}
+
+/**
+ * Ordena las rutinas poniendo primero la correspondiente a hoy (delta = 0) y luego
+ * las siguientes en orden cíclico de la semana. Si ninguna rutina tiene día en el título,
+ * devuelve el orden original intacto.
+ */
+export function sortRoutinesByUpcomingDay(routines, nowDate = new Date()) {
+  if (!Array.isArray(routines) || routines.length <= 1) return routines || []
+  const todayDow = nowDate.getDay()
+  const tagged = routines.map((routine, idx) => {
+    const dow = extractRoutineWeekday(routine && routine.title)
+    return {
+      routine,
+      idx,
+      delta: dow == null ? null : (dow - todayDow + 7) % 7
+    }
+  })
+
+  if (!tagged.some((item) => item.delta !== null)) {
+    return routines
+  }
+
+  return tagged
+    .sort((a, b) => {
+      if (a.delta === null && b.delta === null) return a.idx - b.idx
+      if (a.delta === null) return 1
+      if (b.delta === null) return -1
+      if (a.delta !== b.delta) return a.delta - b.delta
+      return a.idx - b.idx
+    })
+    .map((item) => item.routine)
+}

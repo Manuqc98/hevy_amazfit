@@ -15,7 +15,7 @@ import {
   flushPendingUploads,
   fetchPrefsFromPhone
 } from '../../../shared/ble-client'
-import { createWorkout, isFinished } from '../../../shared/workout-model'
+import { createWorkout, isFinished, sortRoutinesByUpcomingDay } from '../../../shared/workout-model'
 import { nowSec, vibrateTap, stopVibrate } from '../../../shared/device'
 
 function formatBleError(code) {
@@ -36,7 +36,7 @@ Page({
   build() {
     const active = loadActive()
     const pending = loadPending()
-    const routines = loadRoutines() || MOCK_ROUTINES
+    const routines = sortRoutinesByUpcomingDay(loadRoutines() || MOCK_ROUTINES, new Date())
 
     let y = px(32)
     text({ y, h: px(44), text: gettext('appTitle'), text_size: px(32) })

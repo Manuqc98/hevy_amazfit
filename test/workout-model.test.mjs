@@ -110,3 +110,43 @@ test('las rutinas mock se pueden completar enteras', () => {
     assert.equal(M.summarize(w, T0).setsDone, total)
   }
 })
+
+test('sortRoutinesByUpcomingDay ordena desde hoy y deja intactas las rutinas sin día', () => {
+  const noDays = [{ title: 'Push' }, { title: 'Pull' }, { title: 'Legs' }]
+  assert.deepEqual(
+    M.sortRoutinesByUpcomingDay(noDays, new Date('2026-12-30T10:00:00')),
+    noDays
+  )
+
+  const weekly = [
+    { title: 'Lunes — Pierna #1' },
+    { title: 'Miércoles — Torso' },
+    { title: 'Viernes — Potencia' },
+    { title: 'Sábado — Full Body' },
+    { title: 'Movilidad extra' }
+  ]
+
+  // 2026-12-30 es Miércoles (getDay() === 3): hoy va primero
+  const wed = M.sortRoutinesByUpcomingDay(weekly, new Date('2026-12-30T10:00:00'))
+  assert.deepEqual(wed.map((r) => r.title), [
+    'Miércoles — Torso',
+    'Viernes — Potencia',
+    'Sábado — Full Body',
+    'Lunes — Pierna #1',
+    'Movilidad extra'
+  ])
+
+  // 2026-12-31 es Jueves (sin entreno hoy): Viernes va primero
+  const thu = M.sortRoutinesByUpcomingDay(weekly, new Date('2026-12-31T10:00:00'))
+  assert.deepEqual(thu.map((r) => r.title), [
+    'Viernes — Potencia',
+    'Sábado — Full Body',
+    'Lunes — Pierna #1',
+    'Miércoles — Torso',
+    'Movilidad extra'
+  ])
+
+  // 2027-01-03 es Domingo: Lunes va primero (cruce de semana)
+  const sun = M.sortRoutinesByUpcomingDay(weekly, new Date('2027-01-03T10:00:00'))
+  assert.equal(sun[0].title, 'Lunes — Pierna #1')
+})
