@@ -27,6 +27,7 @@
           "pages": [
             "page/gtr3/home/index.page",
             "page/gtr3/workout/index.page",
+            "page/gtr3/session/index.page",
             "page/gtr3/rest/index.page",
             "page/gtr3/summary/index.page"
           ]

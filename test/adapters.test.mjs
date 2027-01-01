@@ -27,6 +27,26 @@ test('hevy-v1: fetchRoutines pagina, envia api-key e infiere los 4 tipos de ejer
   const calls = []
   const fakeFetch = async (req) => {
     calls.push(req)
+    if (req.url.includes('/v1/workouts')) {
+      return {
+        status: 200,
+        body: {
+          workouts: [
+            {
+              exercises: [
+                {
+                  exercise_template_id: 'D04AC939',
+                  sets: [
+                    { weight_kg: 50, reps: 5 },
+                    { weight_kg: 95, reps: 5 }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
     if (req.url.includes('page=1')) {
       return {
         status: 200,
@@ -87,10 +107,11 @@ test('hevy-v1: fetchRoutines pagina, envia api-key e infiere los 4 tipos de ejer
   const raw = await adapter.fetchRoutines({ apiKey: 'test-uuid-key' })
   const routines = compactRoutines(raw, 90)
 
-  assert.equal(calls.length, 2)
+  assert.equal(calls.length, 3)
   assert.equal(calls[0].headers['api-key'], 'test-uuid-key')
   assert.equal(routines.length, 2)
   assert.equal(routines[0].exercises[0].type, 'weight_reps')
+  assert.equal(routines[0].exercises[0].sets[1].p, '95 kg × 5')
   assert.equal(routines[0].exercises[1].type, 'weight_duration')
   assert.equal(routines[1].exercises[0].type, 'reps_only')
   assert.equal(routines[1].exercises[0].rest, 90)

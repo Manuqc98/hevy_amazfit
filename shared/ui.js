@@ -21,6 +21,8 @@ export const COLOR = {
   TIMER: 0x14385c, // Deep Hevy Blue for active duration box
   TIMER_PRESS: 0x0e2842,
   WARMUP: 0xf5a623,
+  DROPSET: 0x38bdf8,
+  FAILURE: 0xff453a,
   HEART: 0xff453a,
   TRACK: 0x1c1c1e
 }
@@ -28,12 +30,31 @@ export const COLOR = {
 export const PAGES = {
   HOME: 'page/gtr3/home/index.page',
   WORKOUT: 'page/gtr3/workout/index.page',
+  SESSION: 'page/gtr3/session/index.page',
   REST: 'page/gtr3/rest/index.page',
   SUMMARY: 'page/gtr3/summary/index.page'
 }
 
 const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = hmSetting.getDeviceInfo()
 export { DEVICE_WIDTH, DEVICE_HEIGHT }
+
+/** Dibuja los dos puntos de paginación superiores estilo Hevy Watch (`● ○` o `○ ●`). */
+export function pageDots(activeIdx) {
+  const cy = px(16)
+  const r = px(4)
+  hmUI.createWidget(hmUI.widget.CIRCLE, {
+    center_x: Math.round(DEVICE_WIDTH / 2) - px(9),
+    center_y: cy,
+    radius: r,
+    color: activeIdx === 0 ? COLOR.TEXT : COLOR.BORDER
+  })
+  hmUI.createWidget(hmUI.widget.CIRCLE, {
+    center_x: Math.round(DEVICE_WIDTH / 2) + px(9),
+    center_y: cy,
+    radius: r,
+    color: activeIdx === 1 ? COLOR.TEXT : COLOR.BORDER
+  })
+}
 
 const VARIANTS = {
   primary: [COLOR.PRIMARY, COLOR.PRIMARY_PRESS],

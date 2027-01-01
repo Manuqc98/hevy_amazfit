@@ -105,3 +105,36 @@ msgstr "Saved to watch queue"
 
 msgid "backToWorkout"
 msgstr "‹ Back"
+
+msgid "prevPrefix"
+msgstr "prev."
+
+msgid "sessionOptions"
+msgstr "Options"
+
+msgid "addSet"
+msgstr "+ Add Set"
+
+msgid "setTypeLabel"
+msgstr "Type:"
+
+msgid "typeNormal"
+msgstr "Normal"
+
+msgid "typeWarmup"
+msgstr "Warmup (W)"
+
+msgid "typeDropset"
+msgstr "Dropset (D)"
+
+msgid "typeFailure"
+msgstr "Failure (F)"
+
+msgid "exercisesList"
+msgstr "Exercises"
+
+msgid "finishWorkout"
+msgstr "Finish Workout"
+
+msgid "backToSet"
+msgstr "‹ Back to Set"

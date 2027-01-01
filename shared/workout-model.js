@@ -37,7 +37,14 @@ export function createWorkout(routine, now, defaultRest = DEFAULT_REST) {
         name: e.name,
         type: e.type || TYPE.WEIGHT_REPS,
         rest: e.rest == null ? defaultRest : e.rest,
-        sets: e.sets.map((s) => ({ t: s.t || 'n', kg: s.kg || 0, r: s.r || 0, s: s.s || 0, done: false }))
+        sets: e.sets.map((s) => ({
+          t: s.t || 'n',
+          kg: s.kg || 0,
+          r: s.r || 0,
+          s: s.s || 0,
+          p: s.p || '',
+          done: false
+        }))
       }))
   }
 }
@@ -104,9 +111,44 @@ export function completeSet(w, now, actualSeconds) {
 /** Cambia de ejercicio (dir = ±1) y se sitúa en su primera serie pendiente. */
 export function moveExercise(w, dir) {
   const n = w.exercises.length
-  w.ex = (w.ex + dir + n) % n
+  jumpToExercise(w, (w.ex + dir + n) % n)
+}
+
+/** Salta directamente al ejercicio `exIdx` (desde la lista de ejercicios del panel de sesión). */
+export function jumpToExercise(w, exIdx) {
+  if (exIdx < 0 || exIdx >= w.exercises.length) return
+  w.ex = exIdx
   const pending = currentExercise(w).sets.findIndex((s) => !s.done)
   w.set = pending === -1 ? 0 : pending
+}
+
+/** Añade una serie adicional al ejercicio actual clonando los valores de la última serie (estilo Hevy "+ Add Set"). */
+export function addSet(w) {
+  const ex = currentExercise(w)
+  const last = ex.sets[ex.sets.length - 1] || { kg: 0, r: 0, s: 0 }
+  const nextSet = {
+    t: 'n',
+    kg: last.kg || 0,
+    r: last.r || 0,
+    s: last.s || 0,
+    p: '',
+    done: false
+  }
+  ex.sets.push(nextSet)
+  if (currentSet(w).done) {
+    w.set = ex.sets.length - 1
+  }
+  return ex.sets.length
+}
+
+const SET_TYPE_CYCLE = ['n', 'w', 'd', 'f']
+
+/** Rota el tipo de la serie actual: Normal -> Calentamiento (W) -> Dropset (D) -> Fallo (F). */
+export function cycleSetType(w) {
+  const set = currentSet(w)
+  const idx = SET_TYPE_CYCLE.indexOf(set.t)
+  set.t = SET_TYPE_CYCLE[(idx + 1) % SET_TYPE_CYCLE.length]
+  return set.t
 }
 
 export function addRest(w, delta, now) {

@@ -17,7 +17,7 @@ const routine = {
 test('createWorkout normaliza series y descarta ejercicios vacíos', () => {
   const w = M.createWorkout(routine, T0)
   assert.equal(w.exercises.length, 2)
-  assert.deepEqual(w.exercises[1].sets[0], { t: 'n', kg: 20, r: 0, s: 40, done: false })
+  assert.deepEqual(w.exercises[1].sets[0], { t: 'n', kg: 20, r: 0, s: 40, p: '', done: false })
   assert.deepEqual(M.progress(w), { exIndex: 1, exCount: 2, setIndex: 1, setCount: 2 })
 })
 
@@ -149,4 +149,20 @@ test('sortRoutinesByUpcomingDay ordena desde hoy y deja intactas las rutinas sin
   // 2027-01-03 es Domingo: Lunes va primero (cruce de semana)
   const sun = M.sortRoutinesByUpcomingDay(weekly, new Date('2027-01-03T10:00:00'))
   assert.equal(sun[0].title, 'Lunes — Pierna #1')
+})
+
+test('addSet, cycleSetType y jumpToExercise replican el panel Hevy Watch', () => {
+  const w = M.createWorkout(routine, T0)
+  assert.equal(M.addSet(w), 3)
+  assert.equal(w.exercises[0].sets[2].kg, 75)
+  assert.equal(w.exercises[0].sets[2].r, 6)
+
+  // Serie 0 es 'w' -> d -> f -> n -> w
+  assert.equal(M.cycleSetType(w), 'd')
+  assert.equal(M.cycleSetType(w), 'f')
+  assert.equal(M.cycleSetType(w), 'n')
+  assert.equal(M.cycleSetType(w), 'w')
+
+  M.jumpToExercise(w, 1)
+  assert.deepEqual([w.ex, w.set], [1, 0])
 })

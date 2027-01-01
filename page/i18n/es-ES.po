@@ -105,3 +105,36 @@ msgstr "Guardado en cola reloj"
 
 msgid "backToWorkout"
 msgstr "‹ Volver"
+
+msgid "prevPrefix"
+msgstr "ant."
+
+msgid "sessionOptions"
+msgstr "Opciones"
+
+msgid "addSet"
+msgstr "+ Anadir serie"
+
+msgid "setTypeLabel"
+msgstr "Tipo:"
+
+msgid "typeNormal"
+msgstr "Normal"
+
+msgid "typeWarmup"
+msgstr "Calent. (W)"
+
+msgid "typeDropset"
+msgstr "Dropset (D)"
+
+msgid "typeFailure"
+msgstr "Fallo (F)"
+
+msgid "exercisesList"
+msgstr "Ejercicios"
+
+msgid "finishWorkout"
+msgstr "Finalizar entreno"
+
+msgid "backToSet"
+msgstr "‹ Volver a serie"

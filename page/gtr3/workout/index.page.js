@@ -1,6 +1,6 @@
 import { gettext } from 'i18n'
-import { COLOR, PAGES, text, button, confirmButton, hevyColumnStepper } from '../../../shared/ui'
-import { loadActive, saveActive, clearActive, loadPrefs } from '../../../shared/storage'
+import { COLOR, PAGES, pageDots, text, button, hevyColumnStepper } from '../../../shared/ui'
+import { loadActive, saveActive, loadPrefs } from '../../../shared/storage'
 import {
   usesWeight,
   usesReps,
@@ -12,7 +12,6 @@ import {
   completeSet,
   moveExercise,
   isFinished,
-  summarize,
   fmtKg,
   fmtClock
 } from '../../../shared/workout-model'
@@ -30,6 +29,13 @@ const REPS_STEP = 1
 const REPS_LONG_STEP = 5
 const SEC_STEP = 5
 const SEC_LONG_STEP = 15
+
+function getSetIndicator(setType, prog) {
+  if (setType === 'w') return { label: `W · ${prog.setIndex}/${prog.setCount}`, color: COLOR.WARMUP }
+  if (setType === 'd') return { label: `D · ${prog.setIndex}/${prog.setCount}`, color: COLOR.DROPSET }
+  if (setType === 'f') return { label: `F · ${prog.setIndex}/${prog.setCount}`, color: COLOR.FAILURE }
+  return { label: `${gettext('setShort')} ${prog.setIndex}/${prog.setCount}`, color: COLOR.MUTED }
+}
 
 Page({
   state: {
@@ -55,6 +61,12 @@ Page({
     return this.state.isoElapsedBase + Math.max(0, nowSec() - this.state.isoStartedAt)
   },
 
+  openSessionPanel() {
+    this.stopIsoTimer()
+    vibrateTap()
+    hmApp.reloadPage({ url: PAGES.SESSION })
+  },
+
   build() {
     const w = loadActive()
     if (!w) {
@@ -68,32 +80,43 @@ Page({
     this.state.workout = w
     keepScreenOn(90)
 
+    // Gesto de deslizar a la izquierda abre el Panel de Sesión (igual que Hevy Watch)
+    if (typeof hmApp !== 'undefined' && typeof hmApp.registerGestureEvent === 'function') {
+      hmApp.registerGestureEvent((event) => {
+        if (event === hmApp.gesture.LEFT) {
+          this.openSessionPanel()
+          return true
+        }
+        return false
+      })
+    }
+
     const ex = currentExercise(w)
     const set = currentSet(w)
     const prog = progress(w)
-    const isWarmup = set.t === 'w'
+    const indicator = getSetIndicator(set.t, prog)
+
+    // --- Indicador de 2 pantallas Hevy Watch (`● ○`) ---
+    pageDots(0)
 
     // --- Zona superior estilo Hevy Watch: Nombre ejercicio + Set X/Y + Pulso en vivo ---
-    text({
+    const titleWidget = text({
       x: px(74),
       w: px(306),
       y: px(28),
-      h: px(42),
+      h: px(40),
       text: ex.name,
       text_size: px(28)
     })
-
-    const setBadge = isWarmup
-      ? `W · ${prog.setIndex}/${prog.setCount}`
-      : `${gettext('setShort')} ${prog.setIndex}/${prog.setCount}`
+    titleWidget.addEventListener(hmUI.event.CLICK_UP, () => this.openSessionPanel())
 
     text({
       x: px(86),
       w: px(160),
-      y: px(72),
+      y: px(70),
       h: px(28),
-      text: setBadge,
-      color: isWarmup ? COLOR.WARMUP : COLOR.MUTED,
+      text: indicator.label,
+      color: indicator.color,
       text_size: px(22),
       align_h: hmUI.align.RIGHT
     })
@@ -101,7 +124,7 @@ Page({
     const hrWidget = text({
       x: px(254),
       w: px(114),
-      y: px(72),
+      y: px(70),
       h: px(28),
       text: '♥ --',
       color: COLOR.HEART,
@@ -112,13 +135,13 @@ Page({
       hrWidget.setProperty(hmUI.prop.TEXT, `♥ ${bpm}`)
     })
 
-    // --- Zona central: tarjetas lado a lado estilo Hevy (Kg | Reps / Seg) ---
+    // --- Zona central: tarjetas lado a lado estilo Hevy (Kg | Reps / Time) ---
     const hasKg = usesWeight(ex.type)
     const hasReps = usesReps(ex.type)
     const hasDur = usesDuration(ex.type)
     const twoCols = hasKg && (hasReps || hasDur)
 
-    const colY = px(106)
+    const colY = px(104)
     const colW = twoCols ? px(172) : px(224)
     const leftX = twoCols ? px(46) : px(115)
     const rightX = twoCols ? px(236) : px(115)
@@ -217,23 +240,28 @@ Page({
       })
     }
 
-    // Progreso de ejercicio discreto sobre la barra de acciones
+    // --- Marca previa de la última sesión (`prev. 64.5 kg × 8`), igual que Hevy Watch ---
+    const subLine = set.p
+      ? `${gettext('prevPrefix')} ${set.p}`
+      : `${gettext('exerciseShort')} ${prog.exIndex}/${prog.exCount}`
     text({
+      x: px(54),
+      w: px(346),
       y: px(284),
-      h: px(26),
-      text: `${gettext('exerciseShort')} ${prog.exIndex}/${prog.exCount}`,
+      h: px(28),
+      text: subLine,
       color: COLOR.MUTED,
-      text_size: px(20)
+      text_size: px(21)
     })
 
-    // --- Barra inferior icónica Hevy: [ < ]  [  ✓  ]  [ > ] ---
-    const barY = px(316)
-    const barH = px(70)
+    // --- Barra inferior icónica Hevy: [ ‹ ]  [  ✓  ]  [ › ] ---
+    const barY = px(318)
+    const barH = px(72)
 
     button({
-      x: px(84),
+      x: px(82),
       y: barY,
-      w: px(70),
+      w: px(72),
       h: barH,
       text: '‹',
       text_size: px(42),
@@ -275,7 +303,7 @@ Page({
     button({
       x: px(300),
       y: barY,
-      w: px(70),
+      w: px(72),
       h: barH,
       text: '›',
       text_size: px(42),
@@ -287,29 +315,23 @@ Page({
       }
     })
 
-    // Botón discreto para finalizar antes de completar todas las series
-    confirmButton({
-      y: px(394),
-      w: px(136),
-      h: px(40),
-      variant: 'danger',
-      text: gettext('finishShort'),
-      confirmText: gettext('confirmFinish'),
-      text_size: px(20),
-      onConfirm: () => {
-        this.stopIsoTimer()
-        if (summarize(w, nowSec()).setsDone > 0) {
-          hmApp.reloadPage({ url: PAGES.SUMMARY })
-        } else {
-          clearActive()
-          hmApp.reloadPage({ url: PAGES.HOME })
-        }
-      }
+    // Acceso discreto al Panel de Sesión (`+ Añadir serie`, `Tipo`, `Ejercicios`, `Finalizar`)
+    button({
+      y: px(398),
+      w: px(140),
+      h: px(36),
+      text: gettext('sessionOptions'),
+      color: COLOR.MUTED,
+      text_size: px(19),
+      click_func: () => this.openSessionPanel()
     })
   },
 
   onDestroy() {
     this.stopIsoTimer()
+    if (typeof hmApp !== 'undefined' && typeof hmApp.unregisterGestureEvent === 'function') {
+      hmApp.unregisterGestureEvent()
+    }
     if (this.state.stopHeart) {
       this.state.stopHeart()
       this.state.stopHeart = null

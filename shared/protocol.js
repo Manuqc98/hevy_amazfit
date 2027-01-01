@@ -104,6 +104,9 @@ export function compactRoutines(routines, defaultRest = DEFAULT_PREFS.defaultRes
               if (s.s != null && (type === 'duration' || type === 'weight_duration')) {
                 out.s = Math.max(0, Math.round(Number(s.s)))
               }
+              if (s.p) {
+                out.p = String(s.p).slice(0, 20)
+              }
               return out
             })
           }
