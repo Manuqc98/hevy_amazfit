@@ -38,10 +38,71 @@ export { DEVICE_WIDTH, DEVICE_HEIGHT }
 
 // Lista de widgets de la vista que se está pintando. null = página suelta (resumen).
 let activeSink = null
+let slideTimer = null
+let incoming = null
+let outgoing = null
+
+// Hevy Watch usa el paginador de watchOS: las dos pantallas recorren el ancho
+// entero con ease-out (~300 ms). Los puntos pequeños se quedan quietos.
+const SLIDE_TICK_MS = 36
+const SLIDE_FRAMES = [0.22, 0.41, 0.58, 0.72, 0.83, 0.91, 0.96, 1]
+const DOT_RADIUS = 12
+
+function trackWidget(widget, opts) {
+  const o = opts || {}
+  const entry = { widget, x: null, center: null }
+  if (typeof o.x === 'number') entry.x = o.x
+  if (typeof o.center_x === 'number' && typeof o.radius === 'number' && o.radius > DOT_RADIUS) {
+    entry.center = o
+  }
+  return entry
+}
+
+function widgetOf(entry) {
+  return entry && entry.widget ? entry.widget : entry
+}
+
+function place(entry, dx) {
+  const widget = widgetOf(entry)
+  if (!widget || typeof widget.setProperty !== 'function' || !entry || entry.x == null && !entry.center) {
+    return
+  }
+  try {
+    if (entry.x != null) {
+      widget.setProperty(hmUI.prop.X, entry.x + dx)
+    } else {
+      widget.setProperty(hmUI.prop.MORE, {
+        ...entry.center,
+        center_x: entry.center.center_x + dx
+      })
+    }
+  } catch (_) {}
+}
+
+function placeAll(list, dx) {
+  if (!list) return
+  for (let i = 0; i < list.length; i++) place(list[i], dx)
+}
+
+function finishSlide() {
+  const id = slideTimer
+  const arrived = incoming
+  const gone = outgoing
+  slideTimer = null
+  incoming = null
+  outgoing = null
+  if (id != null) {
+    try {
+      timer.stopTimer(id)
+    } catch (_) {}
+  }
+  placeAll(arrived, 0)
+  destroyGroup(gone)
+}
 
 export function createInHost(widgetType, opts) {
   const widget = hmUI.createWidget(widgetType, opts)
-  if (activeSink) activeSink.push(widget)
+  if (activeSink) activeSink.push(trackWidget(widget, opts))
   return widget
 }
 
@@ -50,7 +111,7 @@ export function destroyGroup(group) {
   if (Array.isArray(group)) {
     for (let i = group.length - 1; i >= 0; i--) {
       try {
-        hmUI.deleteWidget(group[i])
+        hmUI.deleteWidget(widgetOf(group[i]))
       } catch (_) {}
     }
     group.length = 0
@@ -61,13 +122,19 @@ export function destroyGroup(group) {
   } catch (_) {}
 }
 
-export function cancelTransition() {}
+export function cancelTransition() {
+  if (slideTimer == null && !incoming && !outgoing) return
+  finishSlide()
+}
 
 /**
- * Pinta una vista en la página y tira la anterior.
- * `direction` se ignora: animar un GROUP con botones dentro reinicia Zepp OS 1.0.
+ * Pinta una vista en la página.
+ * 'left' / 'right' deslizan el ancho de la pantalla, como el cambio de página
+ * de Hevy en el Apple Watch. Los botones siguen siendo hijos de hmUI: un BUTTON
+ * dentro de un GROUP reinicia Zepp OS 1.0.
  */
-export function mountGroupView({ oldGroup, render }) {
+export function mountGroupView({ oldGroup, direction = null, render }) {
+  cancelTransition()
   const sink = []
   activeSink = sink
   try {
@@ -75,7 +142,26 @@ export function mountGroupView({ oldGroup, render }) {
   } finally {
     activeSink = null
   }
-  if (oldGroup && oldGroup !== sink) destroyGroup(oldGroup)
+
+  const horizontal = direction === 'left' || direction === 'right'
+  const previous = Array.isArray(oldGroup) && oldGroup.length > 0 && oldGroup !== sink ? oldGroup : null
+  if (!horizontal || !previous) {
+    if (oldGroup && oldGroup !== sink) destroyGroup(oldGroup)
+    return sink
+  }
+
+  const from = direction === 'left' ? DEVICE_WIDTH : -DEVICE_WIDTH
+  placeAll(sink, from)
+  incoming = sink
+  outgoing = previous
+  let step = 0
+  slideTimer = timer.createTimer(SLIDE_TICK_MS, SLIDE_TICK_MS, () => {
+    const t = SLIDE_FRAMES[step]
+    step += 1
+    placeAll(incoming, Math.round(from * (1 - t)))
+    placeAll(outgoing, Math.round(-from * t))
+    if (step >= SLIDE_FRAMES.length) finishSlide()
+  }, {})
   return sink
 }
 

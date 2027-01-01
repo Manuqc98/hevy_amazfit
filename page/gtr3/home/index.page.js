@@ -265,7 +265,7 @@ Page({
                 setBar(100)
                 this.state.progressTimer = timer.createTimer(140, 140, () => {
                   this.stopProgressTimer()
-                  this.renderHome('left')
+                  this.renderHome()
                 }, {})
               } else {
                 fail(res && res.error)
