@@ -6,8 +6,6 @@ import {
   DEVICE_HEIGHT,
   createInHost,
   mountGroupView,
-  destroyGroup,
-  cancelTransition,
   text,
   button,
   confirmButton
@@ -28,19 +26,20 @@ import {
   fetchPrefsFromPhone
 } from '../../../shared/ble-client'
 import { createWorkout, isFinished, sortRoutinesByUpcomingDay } from '../../../shared/workout-model'
-import { nowSec, vibrateTap, stopVibrate, releaseScreen } from '../../../shared/device'
+import { nowSec, vibrateTap, releaseScreen } from '../../../shared/device'
+import { workoutMethods, initialWorkoutState } from '../workout/screen'
 
 function formatBleError(code) {
   if (code === ERROR_CODES.NO_AUTH) return gettext('errNoAuth')
   return gettext('errNoBle')
 }
 
-Page({
-  state: {
+Page(
+  Object.assign({}, workoutMethods, {
+  state: Object.assign(initialWorkoutState(), {
     busy: false,
-    group: null,
     progressTimer: null
-  },
+  }),
 
   stopProgressTimer() {
     if (this.state.progressTimer != null) {
@@ -83,10 +82,12 @@ Page({
             text: gettext('resumeWorkout'),
             click_func: () => {
               vibrateTap()
-              const target = isFinished(active) ? PAGES.SUMMARY : PAGES.WORKOUT
-              // reloadPage sustituye este HOME. gotoPage lo dejaba en la pila,
-              // y el gesto atrás no vuelve a ejecutar build().
-              hmApp.reloadPage({ url: target })
+              if (isFinished(active)) {
+                hmApp.reloadPage({ url: PAGES.SUMMARY })
+                return
+              }
+              // Misma página que el listado: el entreno entra deslizándose.
+              this.openWorkout('left')
             }
           })
           y += px(76)
@@ -154,7 +155,7 @@ Page({
             const workout = createWorkout(routine, nowSec(), prefs.defaultRest)
             saveActive(workout)
             vibrateTap()
-            hmApp.reloadPage({ url: PAGES.WORKOUT })
+            this.openWorkout('left')
           }
 
           if (active) {
@@ -289,9 +290,7 @@ Page({
 
   onDestroy() {
     this.stopProgressTimer()
-    cancelTransition()
-    destroyGroup(this.state.group)
-    this.state.group = null
-    stopVibrate()
+    this.destroyWorkoutScreen()
   }
 })
+)

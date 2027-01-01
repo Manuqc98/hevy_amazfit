@@ -23,7 +23,6 @@ export const COLOR = {
   WARMUP: 0xf5a623,
   DROPSET: 0x38bdf8,
   FAILURE: 0xff453a,
-  HEART: 0xff453a,
   TRACK: 0x1c1c1e
 }
 
