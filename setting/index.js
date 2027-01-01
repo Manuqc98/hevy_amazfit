@@ -3,7 +3,8 @@ import {
   SETTINGS_KEYS,
   parsePrefs,
   parseAuthConfig,
-  isAuthConfigured
+  isAuthConfigured,
+  REST_CHOICES
 } from '../shared/protocol'
 
 function maskSecret(val) {
@@ -232,7 +233,7 @@ AppSettingsPage({
             gettext('defaultRestLabel')
           ),
           View({ style: { display: 'flex', flexDirection: 'row' } }, [
-            ...[60, 90, 120, 150].map((sec) =>
+            ...REST_CHOICES.map((sec) =>
               pillButton({
                 label: `${sec}s`,
                 active: prefs.defaultRest === sec,

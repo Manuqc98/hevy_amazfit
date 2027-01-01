@@ -11,7 +11,7 @@ import {
   confirmButton
 } from '../../../shared/ui'
 import { MOCK_ROUTINES } from '../../../shared/mock-routines'
-import { ERROR_CODES } from '../../../shared/protocol'
+import { ERROR_CODES, nextDefaultRest } from '../../../shared/protocol'
 import {
   loadActive,
   saveActive,
@@ -19,13 +19,15 @@ import {
   loadRoutines,
   loadPending,
   loadPrefs,
+  savePrefs,
   loadHaptics,
   saveHaptics
 } from '../../../shared/storage'
 import {
   syncRoutinesFromPhone,
   flushPendingUploads,
-  fetchPrefsFromPhone
+  fetchPrefsFromPhone,
+  pushPrefsToPhone
 } from '../../../shared/ble-client'
 import { createWorkout, isFinished, sortRoutinesByUpcomingDay } from '../../../shared/workout-model'
 import { nowSec, vibrateTap, releaseScreen } from '../../../shared/device'
@@ -67,6 +69,7 @@ Page(
     this.stopProgressTimer()
     this.state.view = 'options'
     const haptic = loadHaptics()
+    const restSec = loadPrefs().defaultRest
     const yn = (on) => (on ? gettext('optOn') : gettext('optOff'))
     const flip = (key) => {
       vibrateTap()
@@ -128,6 +131,23 @@ Page(
           })
           y += px(66)
         }
+
+        button({
+          y,
+          w: px(300),
+          h: px(58),
+          text: `${gettext('defaultRestOpt')}: ${restSec}s`,
+          text_size: px(22),
+          click_func: () => {
+            vibrateTap()
+            const prefs = loadPrefs()
+            const defaultRest = nextDefaultRest(prefs.defaultRest)
+            savePrefs({ ...prefs, defaultRest })
+            pushPrefsToPhone({ defaultRest })
+            this.renderOptions()
+          }
+        })
+        y += px(68)
 
         button({
           y,

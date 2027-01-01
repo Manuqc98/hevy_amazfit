@@ -138,3 +138,6 @@ msgstr "Timer end"
 
 msgid "optionsBack"
 msgstr "‹ Back"
+
+msgid "defaultRestOpt"
+msgstr "Rest"

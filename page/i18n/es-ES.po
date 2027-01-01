@@ -138,3 +138,6 @@ msgstr "Fin cronometro"
 
 msgid "optionsBack"
 msgstr "‹ Volver"
+
+msgid "defaultRestOpt"
+msgstr "Descanso"

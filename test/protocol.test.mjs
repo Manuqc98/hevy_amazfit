@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {
   SETTINGS_KEYS,
   DEFAULT_PREFS,
+  nextDefaultRest,
   parsePrefs,
   parseAuthConfig,
   isAuthConfigured,
@@ -28,6 +29,14 @@ test('parsePrefs aplica valores por defecto y limpia strings JSON', () => {
     })),
     DEFAULT_PREFS
   )
+})
+
+test('nextDefaultRest recorre 60, 90, 120 y 150', () => {
+  assert.equal(nextDefaultRest(60), 90)
+  assert.equal(nextDefaultRest(90), 120)
+  assert.equal(nextDefaultRest(120), 150)
+  assert.equal(nextDefaultRest(150), 60)
+  assert.equal(nextDefaultRest(45), 60)
 })
 
 test('parseAuthConfig e isAuthConfigured validan la API Key de Hevy v1', () => {

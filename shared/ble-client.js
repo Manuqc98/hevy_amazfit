@@ -51,6 +51,11 @@ export function fetchPrefsFromPhone(timeoutMs = 3000) {
   })
 }
 
+/** Copia el descanso elegido en el reloj a los ajustes del móvil. */
+export function pushPrefsToPhone(prefs, timeoutMs = 3000) {
+  return requestBle(BLE_METHODS.SET_PREFS, prefs, timeoutMs)
+}
+
 /** Pide rutinas a Hevy a través del móvil y actualiza la caché local en hmFS. */
 export function syncRoutinesFromPhone(timeoutMs = 12000) {
   return requestBle(BLE_METHODS.SYNC_ROUTINES, {}, timeoutMs).then((res) => {

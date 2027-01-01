@@ -10,6 +10,7 @@ export const BLE_METHODS = {
   SYNC_ROUTINES: 'SYNC_ROUTINES',
   UPLOAD_WORKOUT: 'UPLOAD_WORKOUT',
   GET_PREFS: 'GET_PREFS',
+  SET_PREFS: 'SET_PREFS',
   PREFS_UPDATED: 'PREFS_UPDATED'
 }
 
@@ -34,6 +35,14 @@ export const DEFAULT_PREFS = {
 }
 
 const VALID_WEIGHT_STEPS = [2.5, 1.25, 1, 0.5]
+
+/** Mismos escalones que los ajustes del teléfono. */
+export const REST_CHOICES = [60, 90, 120, 150]
+
+export function nextDefaultRest(current) {
+  const idx = REST_CHOICES.indexOf(Number(current))
+  return REST_CHOICES[(idx + 1) % REST_CHOICES.length]
+}
 
 function cleanStr(val) {
   if (val == null) return ''

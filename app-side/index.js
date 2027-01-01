@@ -7,7 +7,8 @@ import {
   parseAuthConfig,
   isAuthConfigured,
   compactRoutines,
-  validateUploadPayload
+  validateUploadPayload,
+  REST_CHOICES
 } from '../shared/protocol'
 import { selectRoutinesForBle } from '../shared/workout-model'
 import { hevyV1Adapter } from './adapters/hevy-v1'
@@ -63,6 +64,15 @@ async function handleRequest(method, payload) {
 
   if (method === BLE_METHODS.GET_PREFS) {
     return { ok: true, prefs }
+  }
+
+  if (method === BLE_METHODS.SET_PREFS) {
+    const rest = payload && Number(payload.defaultRest)
+    if (!REST_CHOICES.includes(rest)) {
+      return { ok: false, error: ERROR_CODES.INVALID_PAYLOAD, prefs }
+    }
+    setSetting(SETTINGS_KEYS.DEFAULT_REST, rest)
+    return { ok: true, prefs: parsePrefs(getSetting) }
   }
 
   if (method === BLE_METHODS.SYNC_ROUTINES) {
