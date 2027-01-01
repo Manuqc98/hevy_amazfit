@@ -111,3 +111,30 @@ msgstr "Finish Workout"
 
 msgid "backToSet"
 msgstr "‹ Back to Set"
+
+msgid "options"
+msgstr "Options"
+
+msgid "optionsTitle"
+msgstr "Options"
+
+msgid "optOn"
+msgstr "On"
+
+msgid "optOff"
+msgstr "Off"
+
+msgid "hapticMaster"
+msgstr "Vibration"
+
+msgid "hapticTap"
+msgstr "Each tap"
+
+msgid "hapticRest"
+msgstr "Rest end"
+
+msgid "hapticTimer"
+msgstr "Timer end"
+
+msgid "optionsBack"
+msgstr "‹ Back"

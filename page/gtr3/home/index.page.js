@@ -18,7 +18,9 @@ import {
   clearActive,
   loadRoutines,
   loadPending,
-  loadPrefs
+  loadPrefs,
+  loadHaptics,
+  saveHaptics
 } from '../../../shared/storage'
 import {
   syncRoutinesFromPhone,
@@ -53,15 +55,119 @@ Page(
     fetchPrefsFromPhone(2500)
   },
 
+  unregisterOptionsGesture() {
+    if (!this.state.optionsGestures) return
+    this.state.optionsGestures = false
+    if (typeof hmApp !== 'undefined' && typeof hmApp.unregisterGestureEvent === 'function') {
+      hmApp.unregisterGestureEvent()
+    }
+  },
+
+  renderOptions(direction = null) {
+    this.stopProgressTimer()
+    this.state.view = 'options'
+    const haptic = loadHaptics()
+    const yn = (on) => (on ? gettext('optOn') : gettext('optOff'))
+    const flip = (key) => {
+      vibrateTap()
+      const current = loadHaptics()
+      saveHaptics({ ...current, [key]: !current[key] })
+      this.renderOptions()
+    }
+
+    this.state.group = mountGroupView({
+      oldGroup: this.state.group,
+      direction,
+      render: () => {
+        let y = px(36)
+        text({ y, h: px(40), text: gettext('optionsTitle'), text_size: px(30) })
+        y += px(52)
+
+        button({
+          y,
+          w: px(300),
+          h: px(64),
+          variant: haptic.enabled ? 'primary' : 'secondary',
+          text: `${gettext('hapticMaster')}: ${yn(haptic.enabled)}`,
+          text_size: px(24),
+          click_func: () => flip('enabled')
+        })
+        y += px(74)
+
+        if (haptic.enabled) {
+          button({
+            y,
+            w: px(300),
+            h: px(58),
+            variant: haptic.tap ? 'timer' : 'secondary',
+            text: `${gettext('hapticTap')}: ${yn(haptic.tap)}`,
+            text_size: px(22),
+            click_func: () => flip('tap')
+          })
+          y += px(66)
+
+          button({
+            y,
+            w: px(300),
+            h: px(58),
+            variant: haptic.rest ? 'timer' : 'secondary',
+            text: `${gettext('hapticRest')}: ${yn(haptic.rest)}`,
+            text_size: px(22),
+            click_func: () => flip('rest')
+          })
+          y += px(66)
+
+          button({
+            y,
+            w: px(300),
+            h: px(58),
+            variant: haptic.timer ? 'timer' : 'secondary',
+            text: `${gettext('hapticTimer')}: ${yn(haptic.timer)}`,
+            text_size: px(22),
+            click_func: () => flip('timer')
+          })
+          y += px(66)
+        }
+
+        button({
+          y,
+          w: px(220),
+          h: px(52),
+          text: gettext('optionsBack'),
+          text_size: px(22),
+          click_func: () => {
+            vibrateTap()
+            this.renderHome('right')
+          }
+        })
+      }
+    })
+
+    this.unregisterOptionsGesture()
+    if (typeof hmApp !== 'undefined' && typeof hmApp.registerGestureEvent === 'function') {
+      this.state.optionsGestures = true
+      hmApp.registerGestureEvent((event) => {
+        if (event === hmApp.gesture.RIGHT && this.state.view === 'options') {
+          vibrateTap()
+          this.renderHome('right')
+          return true
+        }
+        return false
+      })
+    }
+  },
+
   renderHome(direction = null) {
     this.stopProgressTimer()
+    this.unregisterOptionsGesture()
+    this.state.view = 'home'
     const active = loadActive()
     const pending = loadPending()
     const routines = sortRoutinesByUpcomingDay(loadRoutines() || MOCK_ROUTINES, new Date())
 
     const estHeight = Math.max(
       DEVICE_HEIGHT,
-      px(360) + (active ? px(150) : 0) + (pending.length > 0 ? px(75) : 0) + routines.length * px(88)
+      px(440) + (active ? px(150) : 0) + (pending.length > 0 ? px(75) : 0) + routines.length * px(88)
     )
 
     this.state.group = mountGroupView({
@@ -278,6 +384,19 @@ Page(
         })
         y += px(74)
 
+        button({
+          y,
+          w: px(296),
+          h: px(58),
+          text: gettext('options'),
+          text_size: px(24),
+          click_func: () => {
+            vibrateTap()
+            this.renderOptions('left')
+          }
+        })
+        y += px(70)
+
         text({ y, h: px(60), text: '' })
       }
     })
@@ -290,6 +409,7 @@ Page(
 
   onDestroy() {
     this.stopProgressTimer()
+    this.unregisterOptionsGesture()
     this.destroyWorkoutScreen()
   }
 })

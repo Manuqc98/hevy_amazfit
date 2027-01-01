@@ -2,12 +2,14 @@
 // Escritura UTF-8 (1 B/char en JSON ASCII). La lectura acepta ficheros viejos en UTF-16 LE.
 
 import { DEFAULT_PREFS } from './protocol.js'
+import { normalizeHaptics } from './haptics.js'
 
 const FILES = {
   ACTIVE: 'active_workout.json',
   ROUTINES: 'routines_cache.json',
   PENDING: 'pending_uploads.json',
-  PREFS: 'prefs.json'
+  PREFS: 'prefs.json',
+  HAPTICS: 'haptics.json'
 }
 
 function utf8Length(str) {
@@ -208,6 +210,18 @@ export const saveRoutines = (routines) => writeJSON(FILES.ROUTINES, routines)
 
 export const loadPrefs = () => ({ ...DEFAULT_PREFS, ...readJSON(FILES.PREFS, {}) })
 export const savePrefs = (prefs) => writeJSON(FILES.PREFS, { ...DEFAULT_PREFS, ...prefs })
+
+let hapticsCache = null
+
+export function loadHaptics() {
+  if (!hapticsCache) hapticsCache = normalizeHaptics(readJSON(FILES.HAPTICS, null))
+  return hapticsCache
+}
+
+export function saveHaptics(next) {
+  hapticsCache = normalizeHaptics(next)
+  writeJSON(FILES.HAPTICS, hapticsCache)
+}
 
 export const loadPending = () => readJSON(FILES.PENDING, [])
 export function replacePending(list) {

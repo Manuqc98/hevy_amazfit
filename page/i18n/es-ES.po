@@ -111,3 +111,30 @@ msgstr "Finalizar entreno"
 
 msgid "backToSet"
 msgstr "‹ Volver a serie"
+
+msgid "options"
+msgstr "Opciones"
+
+msgid "optionsTitle"
+msgstr "Opciones"
+
+msgid "optOn"
+msgstr "Si"
+
+msgid "optOff"
+msgstr "No"
+
+msgid "hapticMaster"
+msgstr "Vibracion"
+
+msgid "hapticTap"
+msgstr "Cada pulsacion"
+
+msgid "hapticRest"
+msgstr "Fin descanso"
+
+msgid "hapticTimer"
+msgstr "Fin cronometro"
+
+msgid "optionsBack"
+msgstr "‹ Volver"

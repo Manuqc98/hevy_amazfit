@@ -1,5 +1,8 @@
 // Wrappers finos sobre APIs del reloj (Zepp OS 1.0): tiempo, vibración y pantalla.
 
+import { loadHaptics } from './storage.js'
+import { allowsHaptic } from './haptics.js'
+
 export const nowSec = () => Math.floor(Date.now() / 1000)
 
 const SCENE_TAP = 25 // Alta intensidad, 20 ms (feedback táctil al marcar serie)
@@ -24,6 +27,7 @@ function clearPulseTimer() {
 
 /** Feedback háptico corto (20 ms) al pulsar una acción principal. */
 export function vibrateTap() {
+  if (!allowsHaptic(loadHaptics(), 'tap')) return
   const v = getVibrator()
   if (!v) return
   v.stop()
@@ -33,12 +37,13 @@ export function vibrateTap() {
 
 /**
  * Patrón de `pulses` vibraciones cortas pero intensas (~200 ms on / ~180 ms off)
- * para avisar fin de descanso o fin de isométrico en gimnasio.
- * Ejecuta `onDone` al terminar el patrón para no destruir la página a mitad de vibración.
+ * para avisar fin de descanso (`kind` 'rest') o fin de isométrico ('timer').
+ * Ejecuta `onDone` al terminar, también si la vibración está apagada.
  */
-export function vibrateAlert(pulses = 3, onDone) {
+export function vibrateAlert(pulses = 3, onDone, kind = 'timer') {
   clearPulseTimer()
-  const v = getVibrator()
+  const allowed = allowsHaptic(loadHaptics(), kind === 'rest' ? 'rest' : 'timer')
+  const v = allowed ? getVibrator() : null
   if (!v) {
     if (onDone) onDone()
     return

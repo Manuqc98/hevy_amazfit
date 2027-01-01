@@ -631,7 +631,7 @@ export const workoutMethods = {
         }
         clearRest(w)
         this.persistActiveNow()
-        vibrateAlert(3, () => leaveRest())
+        vibrateAlert(3, () => leaveRest(), 'rest')
       }
     }, {})
   },
