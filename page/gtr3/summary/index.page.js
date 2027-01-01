@@ -146,7 +146,7 @@ Page({
           if (saving) return
           delete w.endTime
           saveActive(w)
-          hmApp.reloadPage({ url: PAGES.WORKOUT })
+          hmApp.goBack()
         }
       })
     } else {

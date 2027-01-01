@@ -16,7 +16,7 @@ import {
   fetchPrefsFromPhone
 } from '../../../shared/ble-client'
 import { createWorkout, isFinished, sortRoutinesByUpcomingDay } from '../../../shared/workout-model'
-import { nowSec, vibrateTap, stopVibrate } from '../../../shared/device'
+import { nowSec, vibrateTap, stopVibrate, releaseScreen } from '../../../shared/device'
 
 function formatBleError(code) {
   if (code === ERROR_CODES.NO_AUTH) return gettext('errNoAuth')
@@ -34,6 +34,7 @@ Page({
   },
 
   build() {
+    releaseScreen()
     const active = loadActive()
     const pending = loadPending()
     const routines = sortRoutinesByUpcomingDay(loadRoutines() || MOCK_ROUTINES, new Date())
@@ -51,12 +52,8 @@ Page({
         text: gettext('resumeWorkout'),
         click_func: () => {
           vibrateTap()
-          const target = isFinished(active)
-            ? PAGES.SUMMARY
-            : active.restEndsAt > nowSec()
-              ? PAGES.REST
-              : PAGES.WORKOUT
-          hmApp.reloadPage({ url: target })
+          const target = isFinished(active) ? PAGES.SUMMARY : PAGES.WORKOUT
+          hmApp.gotoPage({ url: target })
         }
       })
       y += px(76)
@@ -121,7 +118,7 @@ Page({
         const workout = createWorkout(routine, nowSec(), prefs.defaultRest)
         saveActive(workout)
         vibrateTap()
-        hmApp.reloadPage({ url: PAGES.WORKOUT })
+        hmApp.gotoPage({ url: PAGES.WORKOUT })
       }
 
       if (active) {

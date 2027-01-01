@@ -1,6 +1,17 @@
 import { gettext } from 'i18n'
-import { COLOR, PAGES, pageDots, text, button, hevyColumnStepper } from '../../../shared/ui'
-import { loadActive, saveActive, loadPrefs } from '../../../shared/storage'
+import {
+  COLOR,
+  PAGES,
+  beginView,
+  clearView,
+  track,
+  pageDots,
+  text,
+  button,
+  confirmButton,
+  hevyColumnStepper
+} from '../../../shared/ui'
+import { loadActive, saveActive, clearActive, loadPrefs } from '../../../shared/storage'
 import {
   usesWeight,
   usesReps,
@@ -11,7 +22,14 @@ import {
   adjust,
   completeSet,
   moveExercise,
+  jumpToExercise,
+  addSet,
+  cycleSetType,
+  addRest,
+  clearRest,
+  describeSet,
   isFinished,
+  summarize,
   fmtKg,
   fmtClock
 } from '../../../shared/workout-model'
@@ -30,6 +48,15 @@ const REPS_LONG_STEP = 5
 const SEC_STEP = 5
 const SEC_LONG_STEP = 15
 
+const ARC_BASE = {
+  center_x: px(227),
+  center_y: px(227),
+  radius: px(214),
+  start_angle: 0,
+  end_angle: 360,
+  line_width: px(12)
+}
+
 function getSetIndicator(setType, prog) {
   if (setType === 'w') return { label: `W · ${prog.setIndex}/${prog.setCount}`, color: COLOR.WARMUP }
   if (setType === 'd') return { label: `D · ${prog.setIndex}/${prog.setCount}`, color: COLOR.DROPSET }
@@ -37,23 +64,53 @@ function getSetIndicator(setType, prog) {
   return { label: `${gettext('setShort')} ${prog.setIndex}/${prog.setCount}`, color: COLOR.MUTED }
 }
 
+function fmtElapsed(totalSec) {
+  const t = Math.max(0, Math.floor(totalSec))
+  const h = Math.floor(t / 3600)
+  const m = Math.floor((t % 3600) / 60)
+  const s = t % 60
+  const pad = (n) => (n < 10 ? `0${n}` : `${n}`)
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`
+}
+
+function setTypeText(t) {
+  if (t === 'w') return gettext('typeWarmup')
+  if (t === 'd') return gettext('typeDropset')
+  if (t === 'f') return gettext('typeFailure')
+  return gettext('typeNormal')
+}
+
+// Host único de entrenamiento (`set` | `rest` | `session`):
+// Cambia de vista in-place sin `reloadPage()` ni `setBrightScreenCancel()`,
+// eliminando el apagado/parpadeo de pantalla en Zepp OS 1.0 con 0 sobrecarga de RAM.
 Page({
   state: {
     workout: null,
-    isoTimer: null,
+    view: 'set',
+    widgets: [],
+    activeTimer: null,
     isoRunning: false,
     isoStartedAt: 0,
     isoElapsedBase: 0,
     isoDone: false,
-    stopHeart: null
+    restLeaving: false,
+    stopHeart: null,
+    navigatingOut: false
   },
 
-  stopIsoTimer() {
-    if (this.state.isoTimer != null) {
-      timer.stopTimer(this.state.isoTimer)
-      this.state.isoTimer = null
+  stopSubTimers() {
+    if (this.state.activeTimer != null) {
+      timer.stopTimer(this.state.activeTimer)
+      this.state.activeTimer = null
     }
     this.state.isoRunning = false
+    this.state.isoElapsedBase = 0
+    this.state.isoDone = false
+    this.state.restLeaving = false
+    if (this.state.stopHeart) {
+      this.state.stopHeart()
+      this.state.stopHeart = null
+    }
   },
 
   currentIsoElapsed() {
@@ -61,10 +118,35 @@ Page({
     return this.state.isoElapsedBase + Math.max(0, nowSec() - this.state.isoStartedAt)
   },
 
-  openSessionPanel() {
-    this.stopIsoTimer()
-    vibrateTap()
-    hmApp.reloadPage({ url: PAGES.SESSION })
+  goToSummary() {
+    this.state.navigatingOut = true
+    this.stopSubTimers()
+    hmApp.gotoPage({ url: PAGES.SUMMARY })
+  },
+
+  goToHome() {
+    this.state.navigatingOut = true
+    this.stopSubTimers()
+    hmApp.reloadPage({ url: PAGES.HOME })
+  },
+
+  switchView(nextView) {
+    this.stopSubTimers()
+    clearView(this.state.widgets)
+    this.state.view = nextView
+    beginView(this.state.widgets)
+
+    const w = this.state.workout
+    if (!w) return this.goToHome()
+    if (isFinished(w) && nextView !== 'session') return this.goToSummary()
+
+    if (nextView === 'rest') {
+      this.renderRestView(w)
+    } else if (nextView === 'session') {
+      this.renderSessionView(w)
+    } else {
+      this.renderSetView(w)
+    }
   },
 
   build() {
@@ -74,32 +156,46 @@ Page({
       return
     }
     if (isFinished(w)) {
-      hmApp.reloadPage({ url: PAGES.SUMMARY })
+      hmApp.gotoPage({ url: PAGES.SUMMARY })
       return
     }
     this.state.workout = w
-    keepScreenOn(90)
+    keepScreenOn(120)
 
-    // Gesto de deslizar a la izquierda abre el Panel de Sesión (igual que Hevy Watch)
+    // Gestos laterales estilo Hevy Watch: deslizar izquierda abre Panel de Sesión;
+    // deslizar derecha en Panel de Sesión vuelve a la serie activa sin recargar página.
     if (typeof hmApp !== 'undefined' && typeof hmApp.registerGestureEvent === 'function') {
       hmApp.registerGestureEvent((event) => {
-        if (event === hmApp.gesture.LEFT) {
-          this.openSessionPanel()
+        if (event === hmApp.gesture.LEFT && this.state.view === 'set') {
+          vibrateTap()
+          this.switchView('session')
+          return true
+        }
+        if (event === hmApp.gesture.RIGHT && this.state.view === 'session') {
+          vibrateTap()
+          this.switchView('set')
           return true
         }
         return false
       })
     }
 
+    const startView = w.restEndsAt > nowSec() ? 'rest' : 'set'
+    this.switchView(startView)
+  },
+
+  // ============================================================================
+  // VISTA 1: LOGGER ACTIVO ESTILO HEVY WATCH (`● ○`)
+  // ============================================================================
+  renderSetView(w) {
+    keepScreenOn(120)
     const ex = currentExercise(w)
     const set = currentSet(w)
     const prog = progress(w)
     const indicator = getSetIndicator(set.t, prog)
 
-    // --- Indicador de 2 pantallas Hevy Watch (`● ○`) ---
     pageDots(0)
 
-    // --- Zona superior estilo Hevy Watch: Nombre ejercicio + Set X/Y + Pulso en vivo ---
     const titleWidget = text({
       x: px(74),
       w: px(306),
@@ -108,7 +204,10 @@ Page({
       text: ex.name,
       text_size: px(28)
     })
-    titleWidget.addEventListener(hmUI.event.CLICK_UP, () => this.openSessionPanel())
+    titleWidget.addEventListener(hmUI.event.CLICK_UP, () => {
+      vibrateTap()
+      this.switchView('session')
+    })
 
     text({
       x: px(86),
@@ -135,7 +234,6 @@ Page({
       hrWidget.setProperty(hmUI.prop.TEXT, `♥ ${bpm}`)
     })
 
-    // --- Zona central: tarjetas lado a lado estilo Hevy (Kg | Reps / Time) ---
     const hasKg = usesWeight(ex.type)
     const hasReps = usesReps(ex.type)
     const hasDur = usesDuration(ex.type)
@@ -195,7 +293,11 @@ Page({
         vibrateTap()
         if (this.state.isoRunning) {
           this.state.isoElapsedBase = this.currentIsoElapsed()
-          this.stopIsoTimer()
+          if (this.state.activeTimer != null) {
+            timer.stopTimer(this.state.activeTimer)
+            this.state.activeTimer = null
+          }
+          this.state.isoRunning = false
           durWidget.setLabel(durLabel())
           return
         }
@@ -205,13 +307,17 @@ Page({
         }
         this.state.isoStartedAt = nowSec()
         this.state.isoRunning = true
-        keepScreenOn(Math.max(90, set.s - this.state.isoElapsedBase + 30))
+        keepScreenOn(Math.max(120, set.s - this.state.isoElapsedBase + 30))
         durWidget.setLabel(durLabel())
 
-        this.state.isoTimer = timer.createTimer(500, 500, () => {
+        this.state.activeTimer = timer.createTimer(500, 500, () => {
           const elapsed = this.currentIsoElapsed()
           if (elapsed >= set.s) {
-            this.stopIsoTimer()
+            if (this.state.activeTimer != null) {
+              timer.stopTimer(this.state.activeTimer)
+              this.state.activeTimer = null
+            }
+            this.state.isoRunning = false
             this.state.isoElapsedBase = set.s
             this.state.isoDone = true
             durWidget.setLabel(durLabel())
@@ -240,7 +346,6 @@ Page({
       })
     }
 
-    // --- Marca previa de la última sesión (`prev. 64.5 kg × 8`), igual que Hevy Watch ---
     const subLine = set.p
       ? `${gettext('prevPrefix')} ${set.p}`
       : `${gettext('exerciseShort')} ${prog.exIndex}/${prog.exCount}`
@@ -254,7 +359,6 @@ Page({
       text_size: px(21)
     })
 
-    // --- Barra inferior icónica Hevy: [ ‹ ]  [  ✓  ]  [ › ] ---
     const barY = px(318)
     const barH = px(72)
 
@@ -266,10 +370,10 @@ Page({
       text: '‹',
       text_size: px(42),
       click_func: () => {
-        this.stopIsoTimer()
+        vibrateTap()
         moveExercise(w, -1)
         saveActive(w)
-        hmApp.reloadPage({ url: PAGES.WORKOUT })
+        this.switchView('set')
       }
     })
 
@@ -284,18 +388,16 @@ Page({
       click_func: () => {
         const elapsed = hasDur ? this.currentIsoElapsed() : 0
         const stoppedEarly = hasDur && (this.state.isoRunning || (elapsed > 0 && !this.state.isoDone))
-        this.stopIsoTimer()
-
         const { finished, rest } = completeSet(w, nowSec(), stoppedEarly ? elapsed : undefined)
         saveActive(w)
         vibrateTap()
 
         if (finished) {
-          hmApp.reloadPage({ url: PAGES.SUMMARY })
+          this.goToSummary()
         } else if (rest > 0) {
-          hmApp.reloadPage({ url: PAGES.REST })
+          this.switchView('rest')
         } else {
-          hmApp.reloadPage({ url: PAGES.WORKOUT })
+          this.switchView('set')
         }
       }
     })
@@ -308,14 +410,13 @@ Page({
       text: '›',
       text_size: px(42),
       click_func: () => {
-        this.stopIsoTimer()
+        vibrateTap()
         moveExercise(w, 1)
         saveActive(w)
-        hmApp.reloadPage({ url: PAGES.WORKOUT })
+        this.switchView('set')
       }
     })
 
-    // Acceso discreto al Panel de Sesión (`+ Añadir serie`, `Tipo`, `Ejercicios`, `Finalizar`)
     button({
       y: px(398),
       w: px(140),
@@ -323,20 +424,344 @@ Page({
       text: gettext('sessionOptions'),
       color: COLOR.MUTED,
       text_size: px(19),
-      click_func: () => this.openSessionPanel()
+      click_func: () => {
+        vibrateTap()
+        this.switchView('session')
+      }
     })
   },
 
+  // ============================================================================
+  // VISTA 2: TEMPORIZADOR DE DESCANSO CON ANILLO HEVY BLUE (SIN RECARGA)
+  // ============================================================================
+  renderRestView(w) {
+    const calcRemaining = () => Math.max(0, w.restEndsAt - nowSec())
+    const calcLevel = (rem) => {
+      const total = Math.max(1, w.restTotal || rem)
+      return Math.max(0, Math.min(100, Math.round((rem / total) * 100)))
+    }
+
+    const initialRem = calcRemaining()
+    if (initialRem <= 0) {
+      clearRest(w)
+      saveActive(w)
+      return this.switchView('set')
+    }
+
+    keepScreenOn(Math.max(120, initialRem + 20))
+
+    track(hmUI.createWidget(hmUI.widget.ARC_PROGRESS, {
+      ...ARC_BASE,
+      color: COLOR.TRACK,
+      level: 100
+    }))
+    const progressArc = track(hmUI.createWidget(hmUI.widget.ARC_PROGRESS, {
+      ...ARC_BASE,
+      color: COLOR.PRIMARY,
+      level: calcLevel(initialRem)
+    }))
+
+    text({
+      y: px(52),
+      h: px(32),
+      text: gettext('restTitle'),
+      color: COLOR.MUTED,
+      text_size: px(22)
+    })
+
+    const clockText = text({
+      y: px(96),
+      h: px(100),
+      text: fmtClock(initialRem),
+      text_size: px(84)
+    })
+
+    const nextEx = currentExercise(w)
+    const nextSet = currentSet(w)
+    text({
+      x: px(52),
+      w: px(350),
+      y: px(202),
+      h: px(72),
+      text: `${gettext('nextPrefix')} ${nextEx.name}\n${describeSet(nextEx.type, nextSet)}`,
+      color: COLOR.MUTED,
+      text_size: px(23),
+      text_style: hmUI.text_style.WRAP
+    })
+
+    const refreshDisplay = () => {
+      const rem = calcRemaining()
+      clockText.setProperty(hmUI.prop.TEXT, fmtClock(rem))
+      progressArc.setProperty(hmUI.prop.MORE, {
+        ...ARC_BASE,
+        color: COLOR.PRIMARY,
+        level: calcLevel(rem)
+      })
+      return rem
+    }
+
+    const leaveRest = () => {
+      if (this.state.restLeaving) return
+      this.state.restLeaving = true
+      clearRest(w)
+      saveActive(w)
+      this.switchView('set')
+    }
+
+    const adjustRest = (delta) => {
+      if (this.state.restLeaving) return
+      vibrateTap()
+      addRest(w, delta, nowSec())
+      saveActive(w)
+      const rem = refreshDisplay()
+      if (rem <= 0) {
+        leaveRest()
+      } else {
+        keepScreenOn(Math.max(120, rem + 20))
+      }
+    }
+
+    const btnY = px(288)
+    const btnH = px(68)
+    const btnW = px(108)
+
+    button({
+      x: px(52),
+      y: btnY,
+      w: btnW,
+      h: btnH,
+      text: '-15s',
+      text_size: px(26),
+      click_func: () => adjustRest(-15)
+    })
+
+    button({
+      x: px(173),
+      y: btnY,
+      w: btnW,
+      h: btnH,
+      text: '+15s',
+      text_size: px(26),
+      click_func: () => adjustRest(15)
+    })
+
+    button({
+      x: px(294),
+      y: btnY,
+      w: btnW,
+      h: btnH,
+      variant: 'primary',
+      text: gettext('skipRest'),
+      text_size: px(26),
+      click_func: () => {
+        vibrateTap()
+        leaveRest()
+      }
+    })
+
+    this.state.activeTimer = timer.createTimer(500, 500, () => {
+      const rem = refreshDisplay()
+      if (rem <= 0) {
+        if (this.state.activeTimer != null) {
+          timer.stopTimer(this.state.activeTimer)
+          this.state.activeTimer = null
+        }
+        clearRest(w)
+        saveActive(w)
+        vibrateAlert(3, () => leaveRest())
+      }
+    }, {})
+  },
+
+  // ============================================================================
+  // VISTA 3: PANEL DE SESIÓN ESTILO HEVY WATCH (`○ ●`)
+  // ============================================================================
+  renderSessionView(w) {
+    keepScreenOn(120)
+    pageDots(1)
+
+    let y = px(32)
+    const totalSets = w.exercises.reduce((acc, e) => acc + e.sets.length, 0)
+    const doneSets = summarize(w, nowSec()).setsDone
+
+    track(hmUI.createWidget(hmUI.widget.FILL_RECT, {
+      x: px(54),
+      y,
+      w: px(346),
+      h: px(108),
+      radius: px(18),
+      color: COLOR.SURFACE
+    }))
+    track(hmUI.createWidget(hmUI.widget.STROKE_RECT, {
+      x: px(54),
+      y,
+      w: px(346),
+      h: px(108),
+      radius: px(18),
+      line_width: px(2),
+      color: COLOR.BORDER
+    }))
+
+    const clockText = text({
+      y: y + px(10),
+      h: px(52),
+      text: fmtElapsed(nowSec() - w.startTime),
+      text_size: px(42)
+    })
+
+    const hrText = text({
+      x: px(74),
+      w: px(140),
+      y: y + px(66),
+      h: px(30),
+      text: '♥ --',
+      color: COLOR.HEART,
+      text_size: px(22),
+      align_h: hmUI.align.LEFT
+    })
+
+    text({
+      x: px(220),
+      w: px(160),
+      y: y + px(66),
+      h: px(30),
+      text: `${doneSets}/${totalSets} ${gettext('statSets')}`,
+      color: COLOR.MUTED,
+      text_size: px(22),
+      align_h: hmUI.align.RIGHT
+    })
+
+    this.state.stopHeart = watchHeartRate((bpm) => {
+      hrText.setProperty(hmUI.prop.TEXT, `♥ ${bpm}`)
+    })
+    this.state.activeTimer = timer.createTimer(1000, 1000, () => {
+      clockText.setProperty(hmUI.prop.TEXT, fmtElapsed(nowSec() - w.startTime))
+    }, {})
+
+    y += px(120)
+
+    button({
+      y,
+      w: px(316),
+      h: px(58),
+      text: gettext('backToSet'),
+      text_size: px(24),
+      click_func: () => {
+        vibrateTap()
+        this.switchView('set')
+      }
+    })
+    y += px(68)
+
+    button({
+      y,
+      w: px(316),
+      h: px(60),
+      variant: 'primary',
+      text: gettext('addSet'),
+      text_size: px(25),
+      click_func: () => {
+        addSet(w)
+        saveActive(w)
+        vibrateTap()
+        this.switchView('set')
+      }
+    })
+    y += px(70)
+
+    let typeBtn = null
+    const typeLabel = () => `${gettext('setTypeLabel')} ${setTypeText(currentSet(w).t)}`
+    typeBtn = button({
+      y,
+      w: px(316),
+      h: px(58),
+      text: typeLabel(),
+      text_size: px(23),
+      click_func: () => {
+        cycleSetType(w)
+        saveActive(w)
+        vibrateTap()
+        typeBtn.setLabel(typeLabel())
+      }
+    })
+    y += px(68)
+
+    button({
+      y,
+      w: px(316),
+      h: px(62),
+      variant: 'primary',
+      text: gettext('finishWorkout'),
+      text_size: px(25),
+      click_func: () => {
+        vibrateTap()
+        if (doneSets > 0) {
+          this.goToSummary()
+        } else {
+          clearActive()
+          this.goToHome()
+        }
+      }
+    })
+    y += px(72)
+
+    confirmButton({
+      y,
+      w: px(280),
+      h: px(52),
+      variant: 'danger',
+      text: gettext('discardWorkout'),
+      confirmText: gettext('confirmDiscard'),
+      text_size: px(22),
+      onConfirm: () => {
+        clearActive()
+        this.goToHome()
+      }
+    })
+    y += px(68)
+
+    text({
+      y,
+      h: px(34),
+      text: gettext('exercisesList'),
+      color: COLOR.MUTED,
+      text_size: px(22)
+    })
+    y += px(40)
+
+    w.exercises.forEach((ex, idx) => {
+      const exDone = ex.sets.filter((s) => s.done).length
+      const allDone = exDone === ex.sets.length
+      const prefix = allDone ? '✓ ' : idx === w.ex ? '▶ ' : ''
+      button({
+        y,
+        w: px(336),
+        h: px(66),
+        variant: idx === w.ex ? 'timer' : 'secondary',
+        text: `${prefix}${ex.name} (${exDone}/${ex.sets.length})`,
+        text_size: px(21),
+        click_func: () => {
+          jumpToExercise(w, idx)
+          saveActive(w)
+          vibrateTap()
+          this.switchView('set')
+        }
+      })
+      y += px(74)
+    })
+
+    text({ y, h: px(60), text: '' })
+  },
+
   onDestroy() {
-    this.stopIsoTimer()
+    this.stopSubTimers()
+    beginView(null)
     if (typeof hmApp !== 'undefined' && typeof hmApp.unregisterGestureEvent === 'function') {
       hmApp.unregisterGestureEvent()
     }
-    if (this.state.stopHeart) {
-      this.state.stopHeart()
-      this.state.stopHeart = null
-    }
     stopVibrate()
-    releaseScreen()
+    if (!this.state.navigatingOut) {
+      releaseScreen()
+    }
   }
 })

@@ -38,22 +38,45 @@ export const PAGES = {
 const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = hmSetting.getDeviceInfo()
 export { DEVICE_WIDTH, DEVICE_HEIGHT }
 
+let activeSink = null
+
+/** Inicia recolección de widgets para poder limpiarlos atómicamente al cambiar de sub-vista. */
+export function beginView(sink) {
+  activeSink = sink
+}
+
+/** Elimina todos los widgets de una sub-vista anterior sin recargar la página (0 parpadeo). */
+export function clearView(sink) {
+  if (!Array.isArray(sink)) return
+  for (let i = sink.length - 1; i >= 0; i--) {
+    try {
+      hmUI.deleteWidget(sink[i])
+    } catch (_) {}
+  }
+  sink.length = 0
+}
+
+export function track(widget) {
+  if (activeSink && widget) activeSink.push(widget)
+  return widget
+}
+
 /** Dibuja los dos puntos de paginación superiores estilo Hevy Watch (`● ○` o `○ ●`). */
 export function pageDots(activeIdx) {
   const cy = px(16)
   const r = px(4)
-  hmUI.createWidget(hmUI.widget.CIRCLE, {
+  track(hmUI.createWidget(hmUI.widget.CIRCLE, {
     center_x: Math.round(DEVICE_WIDTH / 2) - px(9),
     center_y: cy,
     radius: r,
     color: activeIdx === 0 ? COLOR.TEXT : COLOR.BORDER
-  })
-  hmUI.createWidget(hmUI.widget.CIRCLE, {
+  }))
+  track(hmUI.createWidget(hmUI.widget.CIRCLE, {
     center_x: Math.round(DEVICE_WIDTH / 2) + px(9),
     center_y: cy,
     radius: r,
     color: activeIdx === 1 ? COLOR.TEXT : COLOR.BORDER
-  })
+  }))
 }
 
 const VARIANTS = {
@@ -65,7 +88,7 @@ const VARIANTS = {
 }
 
 export function text(opts) {
-  return hmUI.createWidget(hmUI.widget.TEXT, {
+  return track(hmUI.createWidget(hmUI.widget.TEXT, {
     x: px(44),
     w: DEVICE_WIDTH - px(88),
     h: px(56),
@@ -75,7 +98,7 @@ export function text(opts) {
     align_v: hmUI.align.CENTER_V,
     text_style: hmUI.text_style.ELLIPSIS,
     ...opts
-  })
+  }))
 }
 
 /**
@@ -97,7 +120,7 @@ export function button({ x, y, w = px(300), h = px(72), variant = 'secondary', .
     press_color: press,
     ...opts
   }
-  const widget = hmUI.createWidget(hmUI.widget.BUTTON, cfg)
+  const widget = track(hmUI.createWidget(hmUI.widget.BUTTON, cfg))
   widget.setLabel = (newText, extra = {}) => {
     Object.assign(cfg, { text: newText }, extra)
     widget.setProperty(hmUI.prop.MORE, cfg)
@@ -175,15 +198,15 @@ export function hevyColumnStepper({ x, y, w, label, value, valueSize = px(42), o
       click_func: onValueClick
     })
   } else {
-    hmUI.createWidget(hmUI.widget.FILL_RECT, {
+    track(hmUI.createWidget(hmUI.widget.FILL_RECT, {
       x,
       y: boxY,
       w,
       h: boxH,
       radius: px(16),
       color: COLOR.BOX_BG
-    })
-    hmUI.createWidget(hmUI.widget.STROKE_RECT, {
+    }))
+    track(hmUI.createWidget(hmUI.widget.STROKE_RECT, {
       x,
       y: boxY,
       w,
@@ -191,7 +214,7 @@ export function hevyColumnStepper({ x, y, w, label, value, valueSize = px(42), o
       radius: px(16),
       line_width: px(2),
       color: COLOR.BORDER
-    })
+    }))
     valueWidget = text({
       x,
       y: boxY,
