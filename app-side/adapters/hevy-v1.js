@@ -3,6 +3,7 @@
 // Diseñado para cumplimiento íntegro de las políticas de la Zepp App Store.
 
 import { ERROR_CODES } from '../../shared/protocol.js'
+import { describeSet, TYPE } from '../../shared/workout-model.js'
 import {
   requestJson,
   normalizeHevyRoutine,
@@ -35,13 +36,67 @@ function throwForStatus(res, label) {
 function formatPrevMark(type, set) {
   if (!set) return ''
   const kg = set.weight_kg != null ? Math.round(Number(set.weight_kg) * 100) / 100 : null
-  const reps = set.reps != null ? Math.round(Number(set.reps)) : null
-  const sec = set.duration_seconds != null ? Math.round(Number(set.duration_seconds)) : null
-  if (type === 'weight_reps' && kg != null && reps != null) return `${kg} kg × ${reps}`
-  if (type === 'reps_only' && reps != null) return `${reps} reps`
-  if (type === 'duration' && sec != null) return `${sec} s`
-  if (type === 'weight_duration' && kg != null && sec != null) return `${kg} kg · ${sec} s`
-  return ''
+  const r = set.reps != null ? Math.round(Number(set.reps)) : null
+  const s = set.duration_seconds != null ? Math.round(Number(set.duration_seconds)) : null
+  if (type === TYPE.WEIGHT_REPS && (kg == null || r == null)) return ''
+  if (type === TYPE.REPS_ONLY && r == null) return ''
+  if (type === TYPE.DURATION && s == null) return ''
+  if (type === TYPE.WEIGHT_DURATION && (kg == null || s == null)) return ''
+  if (
+    type !== TYPE.WEIGHT_REPS &&
+    type !== TYPE.REPS_ONLY &&
+    type !== TYPE.DURATION &&
+    type !== TYPE.WEIGHT_DURATION
+  ) {
+    return ''
+  }
+  return describeSet(type, { kg: kg == null ? 0 : kg, r: r == null ? 0 : r, s: s == null ? 0 : s })
+}
+
+function collectPreviousMarks(workouts) {
+  const lastByTid = {}
+  for (let i = 0; i < workouts.length; i++) {
+    const exs = workouts[i].exercises || []
+    for (let j = 0; j < exs.length; j++) {
+      const tid = String(exs[j].exercise_template_id || '')
+      if (tid && !lastByTid[tid] && Array.isArray(exs[j].sets) && exs[j].sets.length > 0) {
+        lastByTid[tid] = exs[j].sets
+      }
+    }
+  }
+  return lastByTid
+}
+
+function applyPreviousMarks(routines, lastByTid) {
+  for (let r = 0; r < routines.length; r++) {
+    for (let e = 0; e < routines[r].exercises.length; e++) {
+      const ex = routines[r].exercises[e]
+      const prevSets = lastByTid[ex.tid]
+      if (!prevSets) continue
+      for (let s = 0; s < ex.sets.length; s++) {
+        const match = prevSets[s] || prevSets[prevSets.length - 1]
+        const label = formatPrevMark(ex.type, match)
+        if (label) ex.sets[s].p = label
+      }
+    }
+  }
+}
+
+async function fetchPreviousMarks(headers, httpFetch) {
+  try {
+    const wkRes = await requestJson(
+      {
+        url: `${BASE_URL}/workouts?page=1&pageSize=10`,
+        method: 'GET',
+        headers
+      },
+      httpFetch
+    )
+    if (!wkRes.ok || !wkRes.data || !Array.isArray(wkRes.data.workouts)) return {}
+    return collectPreviousMarks(wkRes.data.workouts)
+  } catch (_) {
+    return {}
+  }
 }
 
 export function createHevyV1Adapter(httpFetch) {
@@ -50,65 +105,49 @@ export function createHevyV1Adapter(httpFetch) {
 
     async fetchRoutines(auth) {
       const headers = buildHeaders(auth)
-      const routines = []
+      // Los últimos entrenos viajan en paralelo con la página 1. Si fallan, las rutinas siguen.
+      const prevPromise = fetchPreviousMarks(headers, httpFetch)
 
-      for (let page = 1; page <= MAX_ROUTINE_PAGES; page++) {
-        const res = await requestJson(
-          {
-            url: `${BASE_URL}/routines?page=${page}&pageSize=${PAGE_SIZE}`,
-            method: 'GET',
-            headers
-          },
-          httpFetch
-        )
-        if (!res.ok) throwForStatus(res, 'GET /v1/routines')
+      const first = await requestJson(
+        {
+          url: `${BASE_URL}/routines?page=1&pageSize=${PAGE_SIZE}`,
+          method: 'GET',
+          headers
+        },
+        httpFetch
+      )
+      if (!first.ok) throwForStatus(first, 'GET /v1/routines')
 
-        const list = (res.data && res.data.routines) || []
-        for (let i = 0; i < list.length; i++) {
-          routines.push(normalizeHevyRoutine(list[i]))
+      const firstList = (first.data && first.data.routines) || []
+      const routines = firstList.map((item) => normalizeHevyRoutine(item))
+      const pageCount = Math.min(
+        MAX_ROUTINE_PAGES,
+        Math.max(1, Number((first.data && first.data.page_count) || 1))
+      )
+
+      if (firstList.length > 0 && pageCount > 1) {
+        const rest = []
+        for (let page = 2; page <= pageCount; page++) {
+          rest.push(
+            requestJson(
+              {
+                url: `${BASE_URL}/routines?page=${page}&pageSize=${PAGE_SIZE}`,
+                method: 'GET',
+                headers
+              },
+              httpFetch
+            )
+          )
         }
-
-        const pageCount = Number((res.data && res.data.page_count) || 1)
-        if (page >= pageCount || list.length === 0) break
+        const pages = await Promise.all(rest)
+        for (let i = 0; i < pages.length; i++) {
+          if (!pages[i].ok) throwForStatus(pages[i], 'GET /v1/routines')
+          const list = (pages[i].data && pages[i].data.routines) || []
+          for (let j = 0; j < list.length; j++) routines.push(normalizeHevyRoutine(list[j]))
+        }
       }
 
-      // Obtiene los últimos 10 entrenos para mostrar `prev.` real en cada serie (estilo Hevy Watch).
-      // Si falla por cualquier motivo, no bloquea la descarga de rutinas.
-      try {
-        const wkRes = await requestJson(
-          {
-            url: `${BASE_URL}/workouts?page=1&pageSize=10`,
-            method: 'GET',
-            headers
-          },
-          httpFetch
-        )
-        if (wkRes.ok && wkRes.data && Array.isArray(wkRes.data.workouts)) {
-          const lastByTid = {}
-          for (let i = 0; i < wkRes.data.workouts.length; i++) {
-            const exs = wkRes.data.workouts[i].exercises || []
-            for (let j = 0; j < exs.length; j++) {
-              const tid = String(exs[j].exercise_template_id || '')
-              if (tid && !lastByTid[tid] && Array.isArray(exs[j].sets) && exs[j].sets.length > 0) {
-                lastByTid[tid] = exs[j].sets
-              }
-            }
-          }
-          for (let r = 0; r < routines.length; r++) {
-            for (let e = 0; e < routines[r].exercises.length; e++) {
-              const ex = routines[r].exercises[e]
-              const prevSets = lastByTid[ex.tid]
-              if (!prevSets) continue
-              for (let s = 0; s < ex.sets.length; s++) {
-                const match = prevSets[s] || prevSets[prevSets.length - 1]
-                const label = formatPrevMark(ex.type, match)
-                if (label) ex.sets[s].p = label
-              }
-            }
-          }
-        }
-      } catch (_) {}
-
+      applyPreviousMarks(routines, await prevPromise)
       return routines
     },
 

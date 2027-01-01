@@ -84,7 +84,9 @@ Page({
             click_func: () => {
               vibrateTap()
               const target = isFinished(active) ? PAGES.SUMMARY : PAGES.WORKOUT
-              hmApp.gotoPage({ url: target })
+              // reloadPage sustituye este HOME. gotoPage lo dejaba en la pila,
+              // y el gesto atrás no vuelve a ejecutar build().
+              hmApp.reloadPage({ url: target })
             }
           })
           y += px(76)
@@ -152,7 +154,7 @@ Page({
             const workout = createWorkout(routine, nowSec(), prefs.defaultRest)
             saveActive(workout)
             vibrateTap()
-            hmApp.gotoPage({ url: PAGES.WORKOUT })
+            hmApp.reloadPage({ url: PAGES.WORKOUT })
           }
 
           if (active) {
@@ -238,12 +240,23 @@ Page({
             setBar(pct)
 
             this.stopProgressTimer()
-            this.state.progressTimer = timer.createTimer(80, 80, () => {
-              if (pct < 86) {
-                pct = Math.min(86, pct + Math.max(2, Math.round((88 - pct) * 0.14)))
-                setBar(pct)
-              }
+            let barPx = Math.max(px(16), Math.round((barW * pct) / 100))
+            this.state.progressTimer = timer.createTimer(250, 250, () => {
+              if (pct >= 86) return
+              pct = Math.min(86, pct + Math.max(4, Math.round((88 - pct) * 0.22)))
+              const next = Math.max(px(16), Math.round((barW * pct) / 100))
+              if (next === barPx) return
+              barPx = next
+              setBar(pct)
             }, {})
+
+            const fail = (code) => {
+              this.stopProgressTimer()
+              this.state.busy = false
+              progTrack.setProperty(hmUI.prop.VISIBLE, false)
+              progFill.setProperty(hmUI.prop.VISIBLE, false)
+              statusWidget.setProperty(hmUI.prop.TEXT, formatBleError(code))
+            }
 
             syncRoutinesFromPhone().then((res) => {
               this.stopProgressTimer()
@@ -255,10 +268,10 @@ Page({
                   this.renderHome('left')
                 }, {})
               } else {
-                progTrack.setProperty(hmUI.prop.VISIBLE, false)
-                progFill.setProperty(hmUI.prop.VISIBLE, false)
-                statusWidget.setProperty(hmUI.prop.TEXT, formatBleError(res && res.error))
+                fail(res && res.error)
               }
+            }).catch(() => {
+              fail(ERROR_CODES.NO_BLE)
             })
           }
         })

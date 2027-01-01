@@ -7,9 +7,9 @@
   "scripts": {
     "config:sync": "node scripts/sync-env.mjs",
     "test": "node --test test/*.test.mjs",
-    "dev": "node scripts/sync-env.mjs && zeus dev",
-    "build": "node scripts/sync-env.mjs && zeus build",
-    "preview": "node scripts/sync-env.mjs && zeus preview"
+    "dev": "node scripts/sync-env.mjs && zeus dev --target gtr3",
+    "build": "node scripts/sync-env.mjs && zeus build --target common",
+    "preview": "node scripts/sync-env.mjs && zeus preview --target gtr3"
   },
   "license": "MIT",
   "devDependencies": {

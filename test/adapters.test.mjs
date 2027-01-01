@@ -139,6 +139,79 @@ test('hevy-v1: uploadWorkout formatea timestamps ISO-8601 y sets v1', async () =
   assert.equal(body.workout.exercises[1].sets[0].reps, null)
 })
 
+test('hevy-v1: solapa la página 1 con /workouts y las páginas siguientes entre sí', async () => {
+  const active = new Set()
+  let overlappedFirst = false
+  let overlappedRest = false
+  const routine = {
+    id: 'r1',
+    title: 'Lower Day',
+    exercises: [
+      {
+        exercise_template_id: 'D04AC939',
+        title: 'Squat',
+        sets: [{ type: 'normal', weight_kg: 100, reps: 5 }]
+      }
+    ]
+  }
+  const fakeFetch = async (req) => {
+    active.add(req.url)
+    const urls = [...active]
+    const routinesPage = (n) => urls.some((u) => u.includes('/routines') && u.includes(`page=${n}`))
+    if (routinesPage(1) && urls.some((u) => u.includes('/workouts'))) overlappedFirst = true
+    if (routinesPage(2) && routinesPage(3)) overlappedRest = true
+    await Promise.resolve()
+    active.delete(req.url)
+    if (req.url.includes('/workouts')) {
+      return { status: 200, body: { workouts: [] } }
+    }
+    const page = req.url.includes('page=2') ? 2 : req.url.includes('page=3') ? 3 : 1
+    return {
+      status: 200,
+      body: {
+        page,
+        page_count: 3,
+        routines: page === 1 ? [routine] : []
+      }
+    }
+  }
+
+  const adapter = createHevyV1Adapter(fakeFetch)
+  const raw = await adapter.fetchRoutines({ apiKey: 'k' })
+  assert.equal(raw.length, 1)
+  assert.equal(overlappedFirst, true)
+  assert.equal(overlappedRest, true)
+})
+
+test('hevy-v1: un fallo de /workouts no bloquea las rutinas', async () => {
+  const adapter = createHevyV1Adapter(async (req) => {
+    if (req.url.includes('/workouts')) throw new Error('offline')
+    return {
+      status: 200,
+      body: {
+        page: 1,
+        page_count: 1,
+        routines: [
+          {
+            id: 'r',
+            title: 'T',
+            exercises: [
+              {
+                exercise_template_id: 'E',
+                title: 'E',
+                sets: [{ type: 'normal', reps: 3 }]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  })
+  const raw = await adapter.fetchRoutines({ apiKey: 'k' })
+  assert.equal(raw.length, 1)
+  assert.equal(raw[0].exercises[0].sets[0].p, undefined)
+})
+
 test('hevy-v1: devuelve NO_AUTH en 401', async () => {
   const adapter = createHevyV1Adapter(async () => ({ status: 401, body: 'Unauthorized' }))
   await assert.rejects(

@@ -1,9 +1,9 @@
-import './buffer'
-import './logger'
-import { EventBus } from './event'
-import { Deferred, timeout } from './defer'
-import { json2Buf, buf2Json, buf2hex, bin2hex, bin2json, str2buf } from './data'
-import { isHmBleDefined, isHmAppDefined } from './js-module'
+import './buffer.js'
+import './logger.js'
+import { EventBus } from './event.js'
+import { Deferred, timeout } from './defer.js'
+import { json2Buf, buf2Json, buf2hex, bin2hex, bin2json, str2buf } from './data.js'
+import { isHmBleDefined, isHmAppDefined } from './js-module.js'
 
 let logger
 
@@ -43,6 +43,20 @@ export const MessagePayloadType = {
 export const MessagePayloadOpCode = {
   Continued: 0x0,
   Finished: 0x1,
+}
+
+// Pausa entre trozos. En Zepp OS 1.0 una ráfaga de hmBle.send / peerSocket.send
+// revienta la pila Bluetooth y el reloj se queda muerto hasta reiniciarlo.
+export const BLE_CHUNK_GAP_MS = 25
+
+function afterBleCallback(fn) {
+  if (typeof setTimeout === 'function') setTimeout(fn, 1)
+  else fn()
+}
+
+function gapBetweenChunks(fn) {
+  if (typeof setTimeout === 'function') setTimeout(fn, BLE_CHUNK_GAP_MS)
+  else fn()
 }
 
 let traceId = 10000
@@ -412,64 +426,41 @@ export class MessageBuilder extends EventBus {
     }
   }
 
-  // 大数据的复杂头部分包协议
+  // Cada trozo es un buffer propio. El bucle antiguo reutilizaba uno solo y, en
+  // el mismo turno, empujaba todos los envíos: en Zepp OS 1.0 eso reinicia el reloj.
   sendHmProtocol({ requestId, dataBin, type }, { messageType = MessageType.Data } = {}) {
     const dataSize = this.chunkSize
-    const headerSize = 0
     const userDataLength = dataBin.byteLength
-
+    const packets = []
     let offset = 0
-    const _buf = Buffer.alloc(dataSize)
     const traceId = requestId ? requestId : genTraceId()
     const spanId = genSpanId()
     let seqId = 1
-
     const count = Math.ceil(userDataLength / dataSize)
 
-    function genSeqId() {
-      return seqId++
-    }
-
     for (let i = 1; i <= count; i++) {
-      if (i === count) {
-        // last
-        const tailSize = userDataLength - offset
-        const tailBuf = Buffer.alloc(headerSize + tailSize)
-
-        dataBin.copy(tailBuf, headerSize, offset, offset + tailSize)
-        offset += tailSize
-        this.sendDataWithSession({
-          traceId,
-          spanId: spanId,
-          seqId: genSeqId(),
-          payload: tailBuf,
-          type,
-          opCode: MessagePayloadOpCode.Finished,
-          totalLength: userDataLength,
-        }, { messageType })
-
-        break
-      }
-
-      dataBin.copy(_buf, headerSize, offset, offset + dataSize)
-      offset += dataSize
-
-      this.sendDataWithSession({
+      const size = i === count ? userDataLength - offset : dataSize
+      const chunk = Buffer.alloc(size)
+      dataBin.copy(chunk, 0, offset, offset + size)
+      offset += size
+      const payloadBin = this.buildPayload({
         traceId,
-        spanId: spanId,
-        seqId: genSeqId(),
-        payload: _buf,
+        spanId,
+        seqId: seqId++,
+        payload: chunk,
         type,
-        opCode: MessagePayloadOpCode.Continued,
+        opCode: i === count ? MessagePayloadOpCode.Finished : MessagePayloadOpCode.Continued,
         totalLength: userDataLength,
-      }, { messageType })
+      })
+      packets.push(this.isDevice ? this.buildData(payloadBin, { type: messageType }) : payloadBin)
     }
 
-    if (offset === userDataLength) {
-      // logger.debug('HmProtocol send ok msgSize=> %d dataSize=> %d', offset, userDataLength)
-    } else {
-      // logger.error('HmProtocol send error msgSize=> %d dataSize=> %d', offset, userDataLength)
+    const sendAt = (index) => {
+      if (index >= packets.length) return
+      this.sendMsg(packets[index])
+      if (index + 1 < packets.length) gapBetweenChunks(() => sendAt(index + 1))
     }
+    sendAt(0)
   }
 
   // 大数据的简单分包协议
@@ -796,13 +787,18 @@ export class MessageBuilder extends EventBus {
       const transact = ({ traceId, payload }) => {
         // logger.debug('traceId=>%d payload=>%s', traceId, payload.toString('hex'))
         if (traceId === requestId) {
-          const resultJson = this.buf2Json(payload)
-          // logger.debug('request id=>%d payload=>%j', requestId, data)
-          // logger.debug('response id=>%d payload=>%j', requestId, resultJson)
-
           this.off('response', transact)
           this.off('error', error)
-          defer.resolve(resultJson)
+          // Copiamos antes de soltar la sesión. El parse va en otro turno: hacerlo
+          // aquí, dentro de hmBle.createConnect, bloquea el reloj hasta reiniciarlo.
+          const bytes = Buffer.from(payload)
+          afterBleCallback(() => {
+            try {
+              defer.resolve(this.buf2Json(bytes))
+            } catch (err) {
+              defer.reject(err)
+            }
+          })
         }
       }
 
@@ -850,15 +846,18 @@ export class MessageBuilder extends EventBus {
       const transact = ({ traceId, payload }) => {
         // logger.debug('traceId=>%d payload=>%s', traceId, payload.toString('hex'))
         if (traceId === requestId) {
-          const resultJson = this.buf2Json(payload)
-          // logger.debug('request id=>%d payload=>%j', requestId, data)
-          // logger.debug('response id=>%d payload=>%j', requestId, resultJson)
-
           this.off('response', transact)
           timer1 && clearTimeout(timer1)
           timer1 = null
           hasReturned = true
-          cb(null, resultJson)
+          const bytes = Buffer.from(payload)
+          afterBleCallback(() => {
+            try {
+              cb(null, this.buf2Json(bytes))
+            } catch (err) {
+              cb(err)
+            }
+          })
         }
       }
 

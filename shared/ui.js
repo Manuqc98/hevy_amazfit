@@ -1,5 +1,6 @@
-// Utilidades de UI con estética Hevy Watch AMOLED + transiciones ease-out estilo watchOS
-// mediante hmUI.widget.GROUP (deslizamiento real del contenido, sin telones ni recargas).
+// Utilidades de UI con estética Hevy Watch AMOLED.
+// Los widgets se crean en hmUI (la página), nunca dentro de un GROUP: en Zepp OS 1.0
+// pulsar un BUTTON hijo de un GROUP reinicia el reloj. Vale para todos los Amazfit.
 
 export const COLOR = {
   BG: 0x000000,
@@ -29,114 +30,53 @@ export const COLOR = {
 export const PAGES = {
   HOME: 'page/gtr3/home/index.page',
   WORKOUT: 'page/gtr3/workout/index.page',
-  SESSION: 'page/gtr3/session/index.page',
-  REST: 'page/gtr3/rest/index.page',
   SUMMARY: 'page/gtr3/summary/index.page'
 }
 
 const { width: DEVICE_WIDTH, height: DEVICE_HEIGHT } = hmSetting.getDeviceInfo()
 export { DEVICE_WIDTH, DEVICE_HEIGHT }
 
-// Contenedor activo (GROUP o hmUI raíz) para que todos los helpers creen sus widgets dentro del GROUP.
-let activeHost = null
-
-export function setHost(group) {
-  activeHost = group
-}
+// Lista de widgets de la vista que se está pintando. null = página suelta (resumen).
+let activeSink = null
 
 export function createInHost(widgetType, opts) {
-  const host = activeHost || hmUI
-  return host.createWidget(widgetType, opts)
+  const widget = hmUI.createWidget(widgetType, opts)
+  if (activeSink) activeSink.push(widget)
+  return widget
 }
 
 export function destroyGroup(group) {
   if (!group) return
+  if (Array.isArray(group)) {
+    for (let i = group.length - 1; i >= 0; i--) {
+      try {
+        hmUI.deleteWidget(group[i])
+      } catch (_) {}
+    }
+    group.length = 0
+    return
+  }
   try {
     hmUI.deleteWidget(group)
   } catch (_) {}
 }
 
-let slideTimer = null
-let pendingOldGroup = null
-
-export function cancelTransition() {
-  if (slideTimer != null) {
-    timer.stopTimer(slideTimer)
-    slideTimer = null
-  }
-  if (pendingOldGroup) {
-    destroyGroup(pendingOldGroup)
-    pendingOldGroup = null
-  }
-}
+export function cancelTransition() {}
 
 /**
- * Crea un GROUP de vista y lo anima con curva ease-out estilo Apple Watch (watchOS):
- *   - 'left':  avanzar (viejo sale izquierda, nuevo entra desde derecha)
- *   - 'right': volver  (viejo sale derecha, nuevo entra desde izquierda)
- *   - 'up':    colapsar/actualizar lista en Home (nuevo sube suavemente a su sitio)
- *   - null:    montaje inmediato sin animación (arranque inicial de página)
+ * Pinta una vista en la página y tira la anterior.
+ * `direction` se ignora: animar un GROUP con botones dentro reinicia Zepp OS 1.0.
  */
-export function mountGroupView({ oldGroup, direction = null, height = DEVICE_HEIGHT, render }) {
-  cancelTransition()
-
-  const isHorizontal = direction === 'left' || direction === 'right'
-  const isUp = direction === 'up'
-  const sign = direction === 'right' ? -1 : 1
-  const startX = isHorizontal ? Math.round(DEVICE_WIDTH * 0.55) * sign : 0
-  const startY = isUp ? px(44) : 0
-
-  const newGroup = hmUI.createWidget(hmUI.widget.GROUP, {
-    x: startX,
-    y: startY,
-    w: DEVICE_WIDTH,
-    h: Math.max(DEVICE_HEIGHT, height)
-  })
-
-  setHost(newGroup)
-  render()
-  setHost(null)
-
-  if (!direction) {
-    destroyGroup(oldGroup)
-    return newGroup
+export function mountGroupView({ oldGroup, render }) {
+  const sink = []
+  activeSink = sink
+  try {
+    render()
+  } finally {
+    activeSink = null
   }
-
-  // Curva ease-out cuadrática/cúbica (5 frames * 20ms = 100ms, fluida y ligera en Zepp OS 1.0)
-  const factors = [0.52, 0.24, 0.09, 0.02, 0]
-  const outFactors = [0.35, 0.78]
-  pendingOldGroup = oldGroup || null
-
-  if (isUp && pendingOldGroup) {
-    destroyGroup(pendingOldGroup)
-    pendingOldGroup = null
-  }
-
-  let step = 0
-  slideTimer = timer.createTimer(20, 20, () => {
-    if (step >= factors.length) {
-      cancelTransition()
-      return
-    }
-    const f = factors[step]
-    if (isHorizontal) {
-      newGroup.setProperty(hmUI.prop.X, Math.round(startX * f))
-      if (pendingOldGroup) {
-        if (step < outFactors.length) {
-          const outX = Math.round(-DEVICE_WIDTH * 0.65 * sign * outFactors[step])
-          pendingOldGroup.setProperty(hmUI.prop.X, outX)
-        } else {
-          destroyGroup(pendingOldGroup)
-          pendingOldGroup = null
-        }
-      }
-    } else if (isUp) {
-      newGroup.setProperty(hmUI.prop.Y, Math.round(startY * f))
-    }
-    step++
-  }, {})
-
-  return newGroup
+  if (oldGroup && oldGroup !== sink) destroyGroup(oldGroup)
+  return sink
 }
 
 /** Dibuja los dos puntos de paginación superiores estilo Hevy Watch (`● ○` o `○ ●`). */

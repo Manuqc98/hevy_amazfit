@@ -97,7 +97,35 @@ Page({
     isoDone: false,
     restLeaving: false,
     stopHeart: null,
-    navigatingOut: false
+    navigatingOut: false,
+    saveTimer: null
+  },
+
+  cancelScheduledSave() {
+    if (this.state.saveTimer != null) {
+      timer.stopTimer(this.state.saveTimer)
+      this.state.saveTimer = null
+    }
+  },
+
+  // Escribe ya el entreno y cancela un +/- que aún no haya llegado a flash.
+  persistActiveNow() {
+    this.cancelScheduledSave()
+    if (this.state.workout) saveActive(this.state.workout)
+  },
+
+  // Solo vuelca si hay un +/- pendiente. Evita una segunda escritura cuando
+  // completeSet acaba de guardar.
+  flushPendingActive() {
+    if (this.state.saveTimer == null) return
+    this.persistActiveNow()
+  },
+
+  scheduleActiveSave() {
+    this.cancelScheduledSave()
+    this.state.saveTimer = timer.createTimer(400, 400, () => {
+      this.persistActiveNow()
+    }, {})
   },
 
   stopSubTimers() {
@@ -122,17 +150,20 @@ Page({
 
   goToSummary() {
     this.state.navigatingOut = true
+    this.flushPendingActive()
     this.stopSubTimers()
-    hmApp.gotoPage({ url: PAGES.SUMMARY })
+    hmApp.reloadPage({ url: PAGES.SUMMARY })
   },
 
   goToHome() {
     this.state.navigatingOut = true
+    this.flushPendingActive()
     this.stopSubTimers()
     hmApp.reloadPage({ url: PAGES.HOME })
   },
 
   switchView(nextView, dir = null) {
+    this.flushPendingActive()
     this.stopSubTimers()
     this.state.view = nextView
 
@@ -168,7 +199,7 @@ Page({
       return
     }
     if (isFinished(w)) {
-      hmApp.gotoPage({ url: PAGES.SUMMARY })
+      hmApp.reloadPage({ url: PAGES.SUMMARY })
       return
     }
     this.state.workout = w
@@ -186,6 +217,16 @@ Page({
         if (event === hmApp.gesture.RIGHT && this.state.view === 'session') {
           vibrateTap()
           this.switchView('set', 'right')
+          return true
+        }
+        // Atrás desde la serie o el descanso abre un HOME nuevo. El que quedó
+        // debajo de un gotoPage no se reconstruye y no muestra "Reanudar entreno".
+        if (
+          event === hmApp.gesture.RIGHT &&
+          (this.state.view === 'set' || this.state.view === 'rest')
+        ) {
+          vibrateTap()
+          this.goToHome()
           return true
         }
         return false
@@ -218,7 +259,7 @@ Page({
     })
     titleWidget.addEventListener(hmUI.event.CLICK_UP, () => {
       vibrateTap()
-      this.switchView('session')
+      this.switchView('session', 'left')
     })
 
     text({
@@ -268,7 +309,7 @@ Page({
         value: fmtKg(set.kg),
         onStep: (sign, isLong) => {
           adjust(w, 'kg', sign * (isLong ? kgLongStep : kgStep))
-          saveActive(w)
+          this.scheduleActiveSave()
           kgWidget.setLabel(fmtKg(set.kg))
         }
       })
@@ -283,7 +324,7 @@ Page({
         value: String(set.r),
         onStep: (sign, isLong) => {
           adjust(w, 'r', sign * (isLong ? REPS_LONG_STEP : REPS_STEP))
-          saveActive(w)
+          this.scheduleActiveSave()
           repsWidget.setLabel(String(set.r))
         }
       })
@@ -352,7 +393,7 @@ Page({
           adjust(w, 's', sign * (isLong ? SEC_LONG_STEP : SEC_STEP))
           this.state.isoElapsedBase = 0
           this.state.isoDone = false
-          saveActive(w)
+          this.scheduleActiveSave()
           durWidget.setLabel(durLabel())
         }
       })
@@ -384,7 +425,7 @@ Page({
       click_func: () => {
         vibrateTap()
         moveExercise(w, -1)
-        saveActive(w)
+        this.persistActiveNow()
         this.switchView('set', 'right')
       }
     })
@@ -401,7 +442,7 @@ Page({
         const elapsed = hasDur ? this.currentIsoElapsed() : 0
         const stoppedEarly = hasDur && (this.state.isoRunning || (elapsed > 0 && !this.state.isoDone))
         const { finished, rest } = completeSet(w, nowSec(), stoppedEarly ? elapsed : undefined)
-        saveActive(w)
+        this.persistActiveNow()
         vibrateTap()
 
         if (finished) {
@@ -424,7 +465,7 @@ Page({
       click_func: () => {
         vibrateTap()
         moveExercise(w, 1)
-        saveActive(w)
+        this.persistActiveNow()
         this.switchView('set', 'left')
       }
     })
@@ -443,7 +484,7 @@ Page({
     const initialRem = calcRemaining()
     if (initialRem <= 0) {
       clearRest(w)
-      saveActive(w)
+      this.persistActiveNow()
       return this.switchView('set')
     }
 
@@ -503,7 +544,7 @@ Page({
       if (this.state.restLeaving) return
       this.state.restLeaving = true
       clearRest(w)
-      saveActive(w)
+      this.persistActiveNow()
       this.switchView('set', 'right')
     }
 
@@ -511,7 +552,7 @@ Page({
       if (this.state.restLeaving) return
       vibrateTap()
       addRest(w, delta, nowSec())
-      saveActive(w)
+      this.persistActiveNow()
       const rem = refreshDisplay()
       if (rem <= 0) {
         leaveRest()
@@ -566,7 +607,7 @@ Page({
           this.state.activeTimer = null
         }
         clearRest(w)
-        saveActive(w)
+        this.persistActiveNow()
         vibrateAlert(3, () => leaveRest())
       }
     }, {})
@@ -661,7 +702,7 @@ Page({
       text_size: px(25),
       click_func: () => {
         addSet(w)
-        saveActive(w)
+        this.persistActiveNow()
         vibrateTap()
         this.switchView('set', 'right')
       }
@@ -678,7 +719,7 @@ Page({
       text_size: px(23),
       click_func: () => {
         cycleSetType(w)
-        saveActive(w)
+        this.persistActiveNow()
         vibrateTap()
         typeBtn.setLabel(typeLabel())
       }
@@ -741,7 +782,7 @@ Page({
         text_size: px(21),
         click_func: () => {
           jumpToExercise(w, idx)
-          saveActive(w)
+          this.persistActiveNow()
           vibrateTap()
           this.switchView('set', 'right')
         }
@@ -753,6 +794,7 @@ Page({
   },
 
   onDestroy() {
+    this.flushPendingActive()
     this.stopSubTimers()
     cancelTransition()
     destroyGroup(this.state.group)

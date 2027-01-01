@@ -21,14 +21,40 @@
     }
   },
   "targets": {
+    "gtr3": {
+      "module": {
+        "page": {
+          "pages": [
+            "page/gtr3/home/index.page",
+            "page/gtr3/workout/index.page",
+            "page/gtr3/summary/index.page"
+          ]
+        },
+        "app-side": {
+          "path": "app-side/index"
+        },
+        "setting": {
+          "path": "setting/index"
+        }
+      },
+      "platforms": [
+        {
+          "name": "Verona",
+          "deviceSource": 226
+        },
+        {
+          "name": "VeronaW",
+          "deviceSource": 227
+        }
+      ],
+      "designWidth": 454
+    },
     "common": {
       "module": {
         "page": {
           "pages": [
             "page/gtr3/home/index.page",
             "page/gtr3/workout/index.page",
-            "page/gtr3/session/index.page",
-            "page/gtr3/rest/index.page",
             "page/gtr3/summary/index.page"
           ]
         },

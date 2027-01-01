@@ -280,3 +280,47 @@ export function sortRoutinesByUpcomingDay(routines, nowDate = new Date()) {
     })
     .map((item) => item.routine)
 }
+
+/** Tope de rutinas que viajan por BLE. Por encima, el payload supera el timeout de 12 s y el heap del reloj. */
+export const MAX_BLE_ROUTINES = 20
+
+/**
+ * Tope en bytes del JSON de rutinas. 16 KB cabe en el heap de los Amazfit con
+ * Zepp OS 1.0 (~2 MB, y menos en los modelos más antiguos) y en pocos trozos BLE.
+ */
+export const MAX_BLE_PAYLOAD_BYTES = 16 * 1024
+
+/**
+ * Se queda con las rutinas más próximas en la semana (y, si no hay día en el título,
+ * con las primeras del orden de la API). El resto no se envía al reloj.
+ */
+function jsonUtf8Bytes(value) {
+  const str = JSON.stringify(value)
+  let n = 0
+  for (let i = 0; i < str.length; i++) {
+    let cp = str.charCodeAt(i)
+    if (cp >= 0xd800 && cp <= 0xdbff && i + 1 < str.length) {
+      const next = str.charCodeAt(i + 1)
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        cp = 0x10000 + ((cp - 0xd800) << 10) + (next - 0xdc00)
+        i++
+      }
+    }
+    if (cp < 0x80) n += 1
+    else if (cp < 0x800) n += 2
+    else if (cp < 0x10000) n += 3
+    else n += 4
+  }
+  return n
+}
+
+function fitBlePayload(routines) {
+  let end = routines.length
+  while (end > 0 && jsonUtf8Bytes(routines.slice(0, end)) > MAX_BLE_PAYLOAD_BYTES) end--
+  return end === routines.length ? routines : routines.slice(0, end)
+}
+
+export function selectRoutinesForBle(routines, nowDate = new Date(), limit = MAX_BLE_ROUTINES) {
+  if (!Array.isArray(routines) || limit <= 0) return []
+  return fitBlePayload(sortRoutinesByUpcomingDay(routines, nowDate).slice(0, limit))
+}

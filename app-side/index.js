@@ -9,7 +9,8 @@ import {
   compactRoutines,
   validateUploadPayload
 } from '../shared/protocol'
-import { getAdapter } from './adapters/index'
+import { selectRoutinesForBle } from '../shared/workout-model'
+import { hevyV1Adapter } from './adapters/hevy-v1'
 
 const messageBuilder = new MessageBuilder()
 
@@ -64,24 +65,17 @@ async function handleRequest(method, payload) {
     return { ok: true, prefs }
   }
 
-  if (method === BLE_METHODS.PING_AUTH) {
-    return {
-      ok: true,
-      configured: isAuthConfigured(auth),
-      queuedCount: readSideQueue().length,
-      prefs
-    }
-  }
-
   if (method === BLE_METHODS.SYNC_ROUTINES) {
     if (!isAuthConfigured(auth)) {
       return { ok: false, error: ERROR_CODES.NO_AUTH, prefs }
     }
-    const adapter = getAdapter()
+    const adapter = hevyV1Adapter
+    // La cola del móvil se vacía en paralelo: no suma su latencia a la descarga de rutinas.
+    const drainPromise = drainSideQueue(adapter, auth).catch(() => {})
     try {
-      await drainSideQueue(adapter, auth)
       const rawRoutines = await adapter.fetchRoutines(auth)
-      const routines = compactRoutines(rawRoutines, prefs.defaultRest)
+      const routines = selectRoutinesForBle(compactRoutines(rawRoutines, prefs.defaultRest))
+      void drainPromise
       return {
         ok: true,
         syncedAt: Math.floor(Date.now() / 1000),
@@ -105,7 +99,7 @@ async function handleRequest(method, payload) {
     if (!isAuthConfigured(auth)) {
       return { ok: false, error: ERROR_CODES.NO_AUTH }
     }
-    const adapter = getAdapter()
+    const adapter = hevyV1Adapter
     try {
       const result = await adapter.uploadWorkout(payload, auth)
       await drainSideQueue(adapter, auth)

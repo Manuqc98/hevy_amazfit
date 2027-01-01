@@ -146,7 +146,8 @@ Page({
           if (saving) return
           delete w.endTime
           saveActive(w)
-          hmApp.goBack()
+          // El resumen sustituyó al entreno en la pila; goBack saldría de la app.
+          hmApp.reloadPage({ url: PAGES.WORKOUT })
         }
       })
     } else {

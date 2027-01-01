@@ -114,11 +114,24 @@ export function watchHeartRate(onBpm) {
     }
     emit()
     const onChange = () => emit()
-    heart.addEventListener(hmSensor.event.LAST, onChange)
-    return () => {
+    // CURRENT es la lectura continua en primer plano. LAST solo llega cada varios minutos
+    // (medición de fondo) y deja el pulso congelado durante el entreno.
+    const events = []
+    if (hmSensor.event.CURRENT != null) events.push(hmSensor.event.CURRENT)
+    if (hmSensor.event.LAST != null && hmSensor.event.LAST !== hmSensor.event.CURRENT) {
+      events.push(hmSensor.event.LAST)
+    }
+    events.forEach((ev) => {
       try {
-        heart.removeEventListener(hmSensor.event.LAST, onChange)
+        heart.addEventListener(ev, onChange)
       } catch (_) {}
+    })
+    return () => {
+      events.forEach((ev) => {
+        try {
+          heart.removeEventListener(ev, onChange)
+        } catch (_) {}
+      })
     }
   } catch (_) {
     return () => {}

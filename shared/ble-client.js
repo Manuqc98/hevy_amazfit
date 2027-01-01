@@ -19,7 +19,7 @@ function getMessageBuilder() {
  * Envía una petición RPC al App Side Service con timeout externo duro.
  * Nunca lanza excepción: devuelve `{ ok: false, error }` si no hay BLE o expira.
  */
-export function requestBle(method, payload = {}, timeoutMs = 8000) {
+function requestBle(method, payload = {}, timeoutMs = 8000) {
   const mb = getMessageBuilder()
   if (!mb) {
     return Promise.resolve({ ok: false, error: ERROR_CODES.NO_BLE })
@@ -54,11 +54,19 @@ export function fetchPrefsFromPhone(timeoutMs = 3000) {
 /** Pide rutinas a Hevy a través del móvil y actualiza la caché local en hmFS. */
 export function syncRoutinesFromPhone(timeoutMs = 12000) {
   return requestBle(BLE_METHODS.SYNC_ROUTINES, {}, timeoutMs).then((res) => {
-    if (res && res.ok && Array.isArray(res.routines)) {
-      saveRoutines(res.routines)
-    }
-    if (res && res.prefs) {
-      savePrefs(res.prefs)
+    try {
+      if (res && res.ok && Array.isArray(res.routines)) {
+        saveRoutines(res.routines)
+      }
+      if (res && res.prefs) {
+        savePrefs(res.prefs)
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        error: ERROR_CODES.NETWORK,
+        message: String((err && err.message) || err)
+      }
     }
     return res
   })

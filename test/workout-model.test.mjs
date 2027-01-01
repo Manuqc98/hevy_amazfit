@@ -111,6 +111,19 @@ test('las rutinas mock se pueden completar enteras', () => {
   }
 })
 
+test('selectRoutinesForBle se queda con 20 y antepone la rutina de hoy', () => {
+  const now = new Date(2026, 11, 30)
+  const todayName = ['Domingo', 'Lunes', 'Martes', 'Miercoles', 'Jueves', 'Viernes', 'Sabado'][now.getDay()]
+  const routines = []
+  for (let i = 0; i < 22; i++) routines.push({ title: `Extra ${i}` })
+  routines.push({ title: `${todayName} especial` })
+  const selected = M.selectRoutinesForBle(routines, now)
+  assert.equal(selected.length, 20)
+  assert.equal(selected[0].title, `${todayName} especial`)
+  assert.equal(selected[1].title, 'Extra 0')
+  assert.equal(selected[19].title, 'Extra 18')
+})
+
 test('sortRoutinesByUpcomingDay ordena desde hoy y deja intactas las rutinas sin día', () => {
   const noDays = [{ title: 'Push' }, { title: 'Pull' }, { title: 'Legs' }]
   assert.deepEqual(

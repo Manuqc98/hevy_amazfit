@@ -1,4 +1,4 @@
-// Utilidades compartidas entre los adaptadores de Hevy (v1 oficial y Web API).
+// Utilidades del adaptador de Hevy API v1.
 // Compatible con el `fetch({ url, method, headers, body })` del App Side Service de Zepp OS
 // y con un `httpFetch` inyectable para tests unitarios en Node.
 
@@ -56,7 +56,7 @@ export function inferExerciseType(rawExercise) {
   return 'weight_reps'
 }
 
-/** Normaliza una rutina de Hevy (v1 o Web API) al formato intermedio previo a `compactRoutines`. */
+/** Normaliza una rutina de Hevy v1 al formato intermedio previo a `compactRoutines`. */
 export function normalizeHevyRoutine(raw) {
   const exercises = (raw && raw.exercises) || []
   return {
@@ -65,7 +65,7 @@ export function normalizeHevyRoutine(raw) {
     exercises: exercises.map((ex) => {
       const type = inferExerciseType(ex)
       const sets = (ex.sets || []).map((s) => ({
-        t: toShortSetType(s.type || s.indicator),
+        t: toShortSetType(s.type),
         kg: s.weight_kg != null ? Number(s.weight_kg) : null,
         r: s.reps != null ? Number(s.reps) : null,
         s: s.duration_seconds != null ? Number(s.duration_seconds) : null

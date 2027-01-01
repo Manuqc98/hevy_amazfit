@@ -22,9 +22,6 @@ msgstr "ex"
 msgid "syncHevy"
 msgstr "Sync Hevy"
 
-msgid "syncing"
-msgstr "Syncing via BLE..."
-
 msgid "uploading"
 msgstr "Sending via BLE..."
 
@@ -34,38 +31,17 @@ msgstr "Set Hevy API in Zepp app"
 msgid "errNoBle"
 msgstr "No BLE · offline mode"
 
-msgid "errAdapterPending"
-msgstr "BLE OK · API in Phase 4"
-
 msgid "exerciseShort"
 msgstr "Ex"
 
 msgid "setShort"
 msgstr "Set"
 
-msgid "warmupBadge"
-msgstr "WARMUP"
-
 msgid "unitKg"
 msgstr "kg"
 
 msgid "unitReps"
 msgstr "reps"
-
-msgid "completeSet"
-msgstr "✓ COMPLETE SET"
-
-msgid "prevEx"
-msgstr "‹ Prev"
-
-msgid "nextEx"
-msgstr "Next ›"
-
-msgid "finishShort"
-msgstr "End"
-
-msgid "confirmFinish"
-msgstr "End?"
 
 msgid "restTitle"
 msgstr "REST"
@@ -108,9 +84,6 @@ msgstr "‹ Back"
 
 msgid "prevPrefix"
 msgstr "prev."
-
-msgid "sessionOptions"
-msgstr "Options"
 
 msgid "addSet"
 msgstr "+ Add Set"
